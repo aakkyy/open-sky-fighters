@@ -1,0 +1,11 @@
+// Every action that can be rebound, with its default keys.
+export const BINDS=[
+ ['Flying',[['up','Nose up','KeyS','ArrowDown'],['down','Nose down','KeyW','ArrowUp'],['left','Roll left','KeyA','ArrowLeft'],['right','Roll right','KeyD','ArrowRight'],['yawL','Rudder left','KeyQ',''],['yawR','Rudder right','KeyE',''],['thrU','Throttle up','KeyR','PageUp'],['thrD','Throttle down','KeyF','PageDown'],['burner','Afterburner on and off','ShiftLeft','']]],
+ ['Aircraft systems',[['gear','Landing gear','KeyG',''],['flaps','Flaps','KeyV',''],['brake','Speed brake or spoilers','KeyB',''],['wheel','Wheel brakes (hold)','KeyX',''],['park','Parking brake','KeyK',''],['hook','Tail hook','KeyH',''],['chute','Drag chute','KeyP',''],['cat','Catapult launch','Enter',''],['stovl','Hover mode, F-35B','KeyO',''],['sweep','Wing sweep, F-14 and B-1','BracketRight',''],['land','Landing light','KeyL',''],['smoke','Display smoke','KeyI',''],['canopy','Canopy','Semicolon',''],['eject','Eject (press twice)','Delete','']]],
+ ['Autopilot and navigation',[['ap','Autopilot, hold height and heading','KeyT',''],['apSpd','Auto throttle','KeyY',''],['apNav','Fly to waypoint','KeyJ',''],['wpt','Next waypoint','KeyU',''],['map','Map','KeyM','']]],
+ ['Weapons',[['fire','Fire','Space',''],['arm','Master arm','KeyN',''],['wsel','Change weapon','KeyZ',''],['tgt','Next target','Tab',''],['flare','Flares','Quote','']]],
+ ['Views',[['view','Cockpit or outside','KeyC',''],['flyby','Flyby camera','Comma',''],['centre','Look forward','Backspace',''],['nvg','Night vision','Backquote',''],['pause','Pause','Escape','']]],
+];
+export const ACTS=Object.fromEntries(BINDS.flatMap(g=>g[1]).map(a=>[a[0],{id:a[0],name:a[1],def:[a[2],a[3]]}]));
+const N={Space:'Space',Escape:'Esc',ArrowUp:'Up',ArrowDown:'Down',ArrowLeft:'Left',ArrowRight:'Right',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl',AltLeft:'Left Alt',AltRight:'Right Alt',BracketRight:']',BracketLeft:'[',Semicolon:';',Quote:"'",Backquote:'`',Comma:',',Period:'.',Slash:'/',Backslash:'\\',Minus:'-',Equal:'=',PageUp:'Page Up',PageDown:'Page Down',Backspace:'Backspace',Delete:'Delete',Enter:'Enter',Tab:'Tab',CapsLock:'Caps Lock'};
+export const keyName=c=>!c?'':N[c]||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');

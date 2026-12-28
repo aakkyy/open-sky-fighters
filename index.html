@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open Sky Fighters</title>
+<meta name="claude:search" content="A 3D fighter jet flight simulator game with free roam over a real map of the United States. The player flies 20 real aircraft such as the F-35B, F-22, F/A-18, Su-57 and B-2 from real airports and eight aircraft carriers, with catapult launches and wire landings, a chase camera, a flyby camera and detailed clickable cockpits modelled on each aircraft. A quiet console style menu leads to a hangar, a map of takeoff points and settings with key rebinding. Similar to a light flight sim.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Michroma&family=Sofia+Sans+Semi+Condensed:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e6eef8;--soft:#9db1ca;--line:#a9c3e633;--sel:#a35428;--pane:#050c1acc;--gut:clamp(16px,6.6vw,128px);--c0:default;--c1:pointer}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#030814;color:var(--ink);font:400 18px/1.4 "Sofia Sans Semi Condensed","Arial Narrow",system-ui,sans-serif;cursor:var(--c0)}
+h2,h3,p{margin:0}h2{font-weight:500;font-size:30px;line-height:1.1;text-transform:uppercase}
+button,select,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;text-align:left}button,select,input,a,label{cursor:var(--c1)}button:disabled{cursor:var(--c0)}
+:focus-visible{outline:2px solid #cfe2fb;outline-offset:-2px}canvas{display:block}a{color:#cfe2fb}
+#gl,#hud{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#hud{pointer-events:none}
+#dark{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 18%,#000 72%)}
+[hidden]{display:none!important}
+.small{font-size:15px;color:var(--soft)}
+kbd{font:500 .92em "Sofia Sans Semi Condensed","Arial Narrow",sans-serif;border:1px solid #b9cfeb66;border-radius:2px;padding:0 6px;color:#fff;white-space:nowrap}
+/* one list, used on every screen */
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:44px;padding:0 14px;font-size:24px;line-height:1.1;text-transform:uppercase;color:#a9bed8;position:relative}
+.row em{font-style:normal;font-size:16px;text-transform:none;color:#7f95b0;white-space:nowrap}
+.row.on,.row:focus-visible,.row[aria-pressed=true],.row[aria-selected=true]{color:#fff;background:linear-gradient(90deg,#a85a2d,#a35428 45%,#7e4022);outline:0;box-shadow:inset 0 1px #ffffff38,inset 0 -1px #00000040}
+.row.on em,.row:focus-visible em,.row[aria-pressed=true] em,.row[aria-selected=true] em{color:#f3d9c9}
+.row.cur{color:#fff;box-shadow:inset 0 0 0 1px #a9c3e655}.row:disabled{color:#5c6f88}
+.act{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;padding:0 18px;font-size:22px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,#a85a2d,#8b4825)}.act:hover{background:#b8683a}.act:disabled{background:#1a273b;color:#6f839c}
+.act.alt{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}.act.alt:hover{background:#a9c3e61f}
+select{appearance:none;min-height:40px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#0000 linear-gradient(45deg,transparent 50%,#9db1ca 50%) right 9px center/6px 6px no-repeat;padding:0 26px 0 0;font-size:19px;text-overflow:ellipsis}select option{background:#0b1730;color:var(--ink)}
+input[type=range]{appearance:none;width:100%;height:32px;margin:0;background:linear-gradient(#a9c3e666,#a9c3e666) center/100% 1px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:20px;background:#dce9f9}input[type=range]::-moz-range-thumb{width:10px;height:20px;border:0;border-radius:0;background:#dce9f9}
+input[type=file]{width:100%;font-size:16px}
+.scr{overflow:auto;scrollbar-width:thin;scrollbar-color:#a9c3e64d transparent}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas><div id="dark"></div>
+
+<style>
+.mark{font-family:Michroma,"Arial Black",sans-serif;font-weight:400;line-height:1;text-transform:uppercase;color:#c4daf4;white-space:nowrap}
+.mark b{display:block;font-weight:400;-webkit-text-stroke:.018em #c4daf4;font-size:clamp(30px,5.1vw,82px);letter-spacing:-.02em}.mark i{display:flex;justify-content:space-between;font-style:normal;font-size:clamp(12px,1.75vw,28px);margin-top:.62em;color:#8fb1d8}
+#load{position:absolute;inset:0;z-index:20;background:#040a18}
+#load .mark{position:absolute;right:var(--gut);bottom:27vh}
+#load .st,#wait .st{position:absolute;left:var(--gut);bottom:12vh;width:min(400px,calc(100vw - 32px))}#load p,#wait p{font-size:24px;text-transform:uppercase;margin:0 0 12px}
+.st div{height:2px;background:#a9c3e633}.st div i{display:block;height:100%;width:4%;background:#cfe2fb;transition:width .2s}
+#wait{position:fixed;inset:0;z-index:60;background:#040a18}
+</style>
+<div id="wait" hidden><div class="st"><p id="waitt">Taxiing out</p><div><i id="waitb"></i></div></div></div>
+<div id="load"><div class="mark" role="heading" aria-level="1"><b>Open Sky</b><i aria-label="Fighters"><span>F</span><span>I</span><span>G</span><span>H</span><span>T</span><span>E</span><span>R</span><span>S</span></i></div><div class="st"><p id="loadt">Loading the 3D engine</p><div id="bar"><i></i></div></div></div>
+
+<style>
+#fade{position:absolute;inset:0;background:#040a18;opacity:0;pointer-events:none}
+/* the scene behind the menu turns to moonlight */
+#tone{position:absolute;inset:0;pointer-events:none;background:#1d3f7a;mix-blend-mode:color;opacity:0;transition:opacity .5s}#tone+#tone2{position:absolute;inset:0;pointer-events:none;background:#0b1c3d;mix-blend-mode:multiply;opacity:0;transition:opacity .5s}
+#ui[data-p=menu]~#tone,#ui[data-p=settings]~#tone{opacity:.88}#ui[data-p=menu]~#tone2,#ui[data-p=settings]~#tone2{opacity:.74}
+#ui[hidden]~#tone,#ui[hidden]~#tone2{opacity:0}
+#ui{position:absolute;inset:0;pointer-events:none;z-index:2}.page{position:absolute;inset:0;pointer-events:none}.page>*{pointer-events:auto}
+.pane{position:absolute;left:var(--gut);bottom:0;width:min(408px,calc(100vw - 32px));background:linear-gradient(#060e1f99,var(--pane) 30%)}
+.pane hr{border:0;border-top:1px solid var(--line);margin:0}
+#mlist{padding:10px 0 44px}.first{border:solid var(--line);border-width:1px 0;margin:0 0 6px}
+#msub{padding:12px 14px 0;height:clamp(64px,12vh,110px);font-size:17px;color:var(--soft)}
+#pg-menu .mark{position:absolute;right:var(--gut);bottom:27vh;margin:0}
+#coins{position:absolute;right:var(--gut);bottom:7vh;font-size:19px;color:#9db6d4;font-variant-numeric:tabular-nums}#ui[data-p=hangar] #coins{left:0;right:auto;bottom:auto;top:27px;width:clamp(280px,25vw,360px);padding-right:14px;text-align:right;font-size:17px}#ui[data-p=flight] #coins,#ui[data-p=settings] #coins{display:none}
+@media(max-width:860px){#ui[data-p=hangar] #coins{left:auto;right:0;width:auto;top:16px}#pg-menu .mark,#load .mark{right:auto;left:var(--gut);bottom:auto;top:12vh}#coins{bottom:auto;top:14px}.mark b{font-size:min(9.4vw,64px)}.mark i{font-size:min(3.2vw,22px)}}
+@media(max-height:560px){#mlist{padding-bottom:10px}#pg-menu .mark{bottom:auto;top:9vh}.row{min-height:38px;font-size:21px}#msub{height:48px;padding-top:8px}}
+</style>
+<main id="ui" data-p="menu" hidden>
+<section class="page" id="pg-menu"><div class="mark" role="heading" aria-level="1" aria-label="Open Sky Fighters"><b>Open Sky</b><i aria-hidden="true"><span>F</span><span>I</span><span>G</span><span>H</span><span>T</span><span>E</span><span>R</span><span>S</span></i></div><nav class="pane" aria-label="Main"><div id="mlist"></div><hr><button class="row" data-m="settings">Settings</button><hr><p id="msub"></p></nav></section>
+
+<style>
+.side{position:absolute;left:0;top:0;bottom:0;width:clamp(280px,25vw,360px);background:linear-gradient(90deg,#050c1ae6,#050c1ab8);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:22px}
+.side h2{padding:0 14px 16px;color:#cfe0f5}.side .scr{padding-bottom:12px}.side h3{font-size:16px;font-weight:400;color:#7f95b0;padding:16px 14px 5px}
+.side .row{font-size:21px;min-height:40px}.back{border-top:1px solid var(--line)}.back em{margin-left:auto}
+#card{position:absolute;right:0;bottom:0;top:0;width:clamp(300px,27vw,384px);padding:22px 22px 22px;background:linear-gradient(270deg,#050c1ae6,#050c1ab8);display:grid;align-content:safe end;gap:14px}
+#card h2{font-size:32px}#card p{font-size:18px}.sub{color:var(--soft)}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);overflow-x:auto}.tabs button{flex:none;min-height:44px;font-size:18px;color:#8aa0bb;box-shadow:inset 0 0 #0000}.tabs button:hover{color:#fff}.tabs button[aria-selected=true]{color:#fff;box-shadow:inset 0 -2px #c4713f}
+.spec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}.spec span{color:var(--soft)}.spec b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right}.spec i{grid-column:1/-1;height:1px;background:linear-gradient(90deg,#cfe2fb var(--v),#a9c3e633 var(--v));margin-bottom:5px}
+.up{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:0 12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}.up b{font-weight:500}.up span{grid-column:1;font-size:16px;color:var(--soft)}.up button{grid-area:1/2/3/3;min-height:40px;font-size:19px}
+.pips{display:inline-flex;gap:3px;margin-left:8px}.pips u{width:9px;height:9px;box-shadow:inset 0 0 0 1px #a9c3e680}.pips u.on{background:#cfe2fb}
+.paint{display:grid}.paint button{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 8px;font-size:18px;line-height:1.15;border-bottom:1px solid #a9c3e61f}.paint button span{flex:1;display:flex;justify-content:space-between;gap:8px}.paint em{font-style:normal;color:var(--soft)}.paint button[aria-pressed=true]{background:#a35428}.paint button[aria-pressed=true] em{color:#f3d9c9}.paint s{flex:none;width:34px;height:18px}
+.glb label{display:block;color:var(--soft);margin-top:10px}.glb .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#go{display:grid;gap:8px}
+#jload{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:4;font-size:22px;color:#cfe0f5;pointer-events:none}
+@media(max-width:860px){.side{right:0;width:auto;bottom:auto;max-height:42%;padding-top:12px}.side h2{font-size:24px;padding-bottom:6px}#card{left:0;width:auto;top:auto;max-height:52%;padding:14px 16px}#strip{display:flex;overflow-x:auto}#strip .row{width:auto;flex:none;gap:8px}}
+</style>
+<div id="jload" role="status" hidden>Rolling the aircraft in</div>
+<section class="page" id="pg-hangar" hidden><nav class="side" aria-label="Aircraft"><h2>Hangar</h2><div id="strip" class="scr"></div><button class="row back" data-p="menu">Back<em>Esc</em></button></nav><section id="card" class="scr" aria-live="polite"></section></section>
+
+<style>
+#pg-flight{background:#040a18}
+#fmain{position:absolute;left:clamp(280px,25vw,360px);right:0;top:0;bottom:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#fmap{width:100%;height:100%;filter:saturate(.72) brightness(.82) contrast(1.08)}
+#fside{padding:16px 24px 20px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) 200px;gap:14px 30px;align-items:end;background:#050c1a;border-top:1px solid var(--line)}
+#fside p{color:var(--soft);font-size:17px;margin-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 24px;margin:10px 0 0}.facts div{display:flex;gap:7px}.facts dt{color:#7f95b0}.facts dd{margin:0;font-variant-numeric:tabular-nums}
+.fopt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}.fopt label,.set label{display:grid;color:#8aa0bb;font-size:16px}.fopt output,.set output{color:var(--ink)}.fopt label span,.set label span{display:flex;justify-content:space-between;gap:8px}.fopt select{min-height:32px;color:var(--ink)}
+#btake{min-height:64px;font-size:26px}
+@media(max-width:1080px){#fside{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#btake{grid-column:1/-1;min-height:52px}}
+@media(max-width:860px){#pg-flight{overflow:auto}#pg-flight .side{position:static;max-height:36vh}#fmain{position:static;display:block}#fmap{height:44vh}#fside{grid-template-columns:minmax(0,1fr);padding:14px 16px}}
+</style>
+<section class="page" id="pg-flight" hidden><nav class="side" aria-label="Takeoff points"><h2>Take off from</h2><div id="places" class="scr"></div><button class="row back" data-p="menu">Back<em>Esc</em></button></nav><div id="fmain"><canvas id="fmap" width="900" height="900" aria-label="Map of takeoff places"></canvas><div id="fside"></div></div></section>
+
+<style>
+.setg{position:absolute;inset:0;display:grid;grid-template-columns:clamp(280px,25vw,360px) minmax(0,1fr)}.setg .side{position:relative;width:auto}
+.setb{padding:26px clamp(18px,4vw,64px) 60px;background:#040a18b8}.setb>*{max-width:900px}.setb p{color:var(--soft);margin-bottom:10px;max-width:70ch}
+.set{display:grid;gap:2px}.set label{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;min-height:48px;border-bottom:1px solid #a9c3e61f;font-size:20px;color:var(--ink)}.set label select{border:0}.set output{min-width:52px;text-align:right;color:var(--soft)}
+.binds h3{font-size:17px;font-weight:400;color:#7f95b0;margin:22px 0 4px}
+.bind{display:grid;grid-template-columns:minmax(0,1fr) 124px 124px;gap:8px;align-items:center;border-bottom:1px solid #a9c3e61f;min-height:42px;font-size:19px}
+.bind button{min-height:34px;text-align:center;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 0 0 1px #a9c3e633}.bind button:hover{background:#a9c3e61f}.bind button.wait{background:#a35428}.bind button.no{color:#7387a0;box-shadow:none}
+#bmsg{min-height:26px;color:#fff!important}
+@media(max-width:860px){.setg{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.setg .side{max-height:none}.setg .side .scr{display:flex;overflow-x:auto}.setg .side .row{width:auto;flex:none}.bind{grid-template-columns:minmax(0,1fr) 84px 84px}}
+</style>
+<section class="page" id="pg-settings" hidden><div id="setwrap" class="setg"></div></section>
+<div id="coins"></div>
+</main><div id="tone"></div><div id="tone2"></div><div id="fade" aria-hidden="true"></div>
+
+<style>
+#fly{position:absolute;inset:0;pointer-events:none}
+#mini{position:absolute;left:20px;top:14px;pointer-events:auto;display:flex;gap:20px}#mini button{min-height:40px;font-size:18px;color:#dbe7f6;text-shadow:0 1px 4px #000c}#mini button:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+#fcoin{position:absolute;right:20px;top:20px;font-size:18px;font-variant-numeric:tabular-nums;color:#dbe7f6;text-shadow:0 1px 4px #000c}
+#toasts{position:absolute;right:20px;top:54px;display:grid;gap:4px;justify-items:end;text-align:right}#toasts div{font-size:19px;color:#fff;text-shadow:0 1px 5px #000,0 0 2px #000a;animation:in .22s;max-width:min(360px,70vw)}#toasts b{font-weight:500;color:#f0c79f;margin-left:10px;white-space:nowrap}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+#hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-size:20px;text-align:center;width:max-content;max-width:min(560px,calc(100vw - 500px));background:#050c1ab3;padding:9px 18px}#hint.hi{bottom:auto;top:62px}
+@media(max-width:560px){#fcoin{display:none}}@media(max-width:900px){#hint{max-width:92vw;bottom:216px}}
+#tip{position:absolute;background:#050c1ae0;color:#fff;padding:5px 11px;font-size:17px;white-space:nowrap;transform:translate(-50%,-100%)}
+#g3a{position:absolute;left:232px;right:232px;bottom:4px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:12px;line-height:1.25;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}#g3a[hidden]{display:none}#g3a b{font:500 16px/1 Roboto,Arial,sans-serif;white-space:nowrap}#g3a img{height:18px}#g3a span{opacity:.92;overflow:hidden;max-height:2.5em}@media(max-width:900px){#g3a{left:8px;right:8px;font-size:10px}}
+.steps{margin:0 0 16px;padding-left:1.3em;font-size:19px;line-height:1.6;max-width:66ch}.steps a,.setb p a{color:var(--ink)}.keyrow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;max-width:760px}.keyrow input{flex:1 1 260px;min-width:0;height:46px;padding:0 14px;background:#050c1acc;border:1px solid #a9c3e666;color:var(--ink);font:18px var(--f,inherit)}.keyrow .act{width:auto;flex:none;margin:0}#g3m{min-height:1.4em}
+body.cp #mm{width:138px;height:138px;opacity:.92}
+#mm{transition:width .2s,height .2s;position:absolute;left:20px;bottom:20px;width:196px;height:196px;border-radius:50%;pointer-events:auto;cursor:var(--c1)}
+.dlg{position:absolute;inset:0;background:#040a1899;z-index:5}.dlg h2{padding:18px 14px 14px;color:#cfe0f5}.dlg .note{padding:12px 14px 9vh;color:var(--soft);font-size:17px}
+#mapbox{position:absolute;inset:0;display:grid;grid-template-columns:clamp(280px,25vw,360px) minmax(0,1fr)}#mapbox .side{position:relative;width:auto}#mapc{width:100%;height:100%;filter:saturate(.8) brightness(.9)}
+@media(max-width:860px){#mapbox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}}
+</style>
+<div id="fly" hidden><div id="mini"><button id="bpause">Menu</button><button id="bcam">Cockpit</button><button id="bfly">Flyby</button><button id="bmap">Map</button></div><div id="fcoin">0</div><div id="toasts"></div><canvas id="mm" width="392" height="392" role="button" aria-label="Minimap, opens the map"></canvas><div id="g3a" hidden></div><div id="hint" hidden></div><div id="tip" hidden></div></div>
+<div class="dlg" id="pause" hidden><div class="pane" role="dialog" aria-label="Paused"><h2>Paused</h2><button class="row on" id="bres">Resume</button><button class="row" id="bagain">Restart this flight</button><button class="row" id="bset2">Settings</button><hr><button class="row" id="bhang">Leave flight</button><hr><p class="note" id="landtip"></p></div></div>
+<div class="dlg" id="pset" hidden><div role="dialog" aria-label="Settings"><div id="setwrap2" class="setg"></div><button id="bset3" hidden></button></div></div>
+<div class="dlg" id="map" hidden><div id="mapbox" role="dialog" aria-label="Map"><div class="side"><h2>Map</h2><div id="mside" class="scr"></div><button class="row back" id="bmapx">Close<em>Esc</em></button></div><canvas id="mapc" width="900" height="900"></canvas></div></div>
+<div class="dlg" id="crash" hidden><div class="pane" role="dialog" aria-label="Flight over"><h2 id="crasht">Crashed</h2><button class="row on" id="bre2">Fly again</button><button class="row" id="bha2">Main menu</button><hr><p class="note" id="crashp"></p></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script>window.addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;const t=document.getElementById('loadt');if(t&&!window.booted)t.textContent='The game could not start: '+(e.message||'a file did not load')+'. Reload the page to try again.'},true)</script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

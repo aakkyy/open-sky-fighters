@@ -7,7 +7,7 @@ export const dirOf=(h,p,o=new T.Vector3())=>o.set(Math.sin(h*D2R)*Math.cos(p*D2R
 const pad=(n,l=3)=>String(Math.round(n)).padStart(l,'0');
 const F='B612 Mono, ui-monospace, Menlo, monospace';
 // landing guidance for the chosen field: deviation left/right, glide path, distance
-export function ils(site,p,hdg){if(!site)return null;let hd=site.hdg,x=site.x,z=site.z,L=site.len;const ship=site.kind==='ship';if(ship){hd=350.95;x+=1.85;z+=100}
+export function ils(site,p,hdg){if(!site)return null;let hd=site.hdg,x=site.x,z=site.z,L=site.len;const ship=site.kind==='ship';if(ship){hd=350.95;x-=12.63;z+=100}
   let a=hd*D2R,fx=Math.sin(a),fz=-Math.cos(a),dx=p.x-x,dz=p.z-z,al=dx*fx+dz*fz;if(!ship&&al>0){hd=(hd+180)%360;a=hd*D2R;fx=-fx;fz=-fz;al=-al}
   const cr=dx*-fz+dz*fx,tdz=ship?0:-L/2+320,d=tdz-al,h=p.y-site.elev,dist=Math.hypot(dx,dz);
   return{ship,cr,hdg:hd||360,loc:Math.atan2(cr,Math.max(d,60))*R2D,gs:Math.atan2(h,Math.max(d,60))*R2D-(ship?3.5:3),d,dist,on:d>-200&&d<28000&&Math.abs(cr)<d*.5+250&&Math.abs(((hd-hdg+540)%360)-180)<60}}

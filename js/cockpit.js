@@ -82,7 +82,7 @@ export class Cockpit{
   // d: live data for the screens
   update(dt,s){
     for(const c of this.ctl){const g=+c.get();c.v+=(g-c.v)*Math.min(1,dt*(c.slow?4:16));c.anim(c,c.v)}
-    const f=s.f;this.stick.rotation.x=f.stick.p*this.sk;this.stick.rotation.z=-f.stick.r*this.sk;this.thr.position.z=-.15-f.throttle*.2;
+    const f=s.f,q9=1-Math.exp(-dt*20);this.stick.rotation.x+=(f.stick.p*this.sk-this.stick.rotation.x)*q9;this.stick.rotation.z+=(-f.stick.r*this.sk-this.stick.rotation.z)*q9;this.thr.position.z+=(-.15-f.throttle*.2-this.thr.position.z)*q9;
     const on=s.power,n=this.disp.reduce((a,d)=>a+d.cells.length,0);this.tick++;let k=0;const pick=this.tick%Math.max(2,n);for(const D of this.disp){const day=.75+.25*(1-s.night);D.mat.color.setScalar(on?day:.0);D.cells.forEach((p,i)=>{if(k++===pick||this.tick<n+2){const w=D.cv.width/D.cells.length;if(on){drawPage(D.c,i*w,0,w,D.cv.height,p,s,this.th);if(D.cells.length>1){D.c.strokeStyle='#1b2a30';D.c.lineWidth=3;D.c.strokeRect(i*w,0,w,D.cv.height)}}else{D.c.fillStyle='#000';D.c.fillRect(i*w,0,w,D.cv.height)}D.t.needsUpdate=true}})}
     const lit=on&&s.panel?1:0;this.lab.color.setScalar(Math.max(Math.min(1,.14+s.lum*.9),lit*.85));this.flood.intensity=lit*.16*(s.night*.8+.05)
   }

@@ -8,32 +8,34 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),D=Math.PI/180,clamp=(x,a,b)=>x<a?a:x
 // per aircraft: eye = pilot's eye in the model's own metres, main = main wheel [half track, bottom y, z], nose = nose wheel z,
 // noz = flame points [x, y, z, radius, squash], half = half span, m = distance from centre of gravity back to the main wheels
 export const REAL={
- f35:{eye:[0,1.15,-4.95],main:[2.07,-2.0,1.75],nose:-3.76,noz:[[0,0,5.3,.56]],m:1.35,tilt:1,rough:.62},
- f22:{eye:[0,.33,-5.25],main:[1.55,-2.65,2.40],nose:-3.67,noz:[[.65,-.85,5.7,.5,.55],[-.65,-.85,5.7,.5,.55]],m:1.2,rough:.5,metal:.35,tint:'#9a7a3a'},
- f18:{eye:[0,1.2,-3.75],main:[1.55,-1.78,2.25],nose:-3.1,noz:[[.52,.05,7.0,.36],[-.52,.05,7.0,.36]],m:.95},
- f16:{eye:[0,.90,-4.05],main:[1.2,-1.85,.56],nose:-3.02,noz:[[0,0,4.7,.44]],m:.62,tint:'#8f7a42'},
- f15:{eye:[0,1.42,-5.12],main:[1.54,-2.15,1.99],nose:-3.29,noz:[[.69,.1,7.4,.44],[-.69,.1,7.4,.44]],m:.95},
+ f35:{alb:0.55,eye:[0,1.15,-4.95],main:[2.07,-2.0,1.75],nose:-3.76,noz:[[0,0,5.3,.56]],m:1.35,tilt:1,rough:.62},
+ f22:{alb:0.75,eye:[0,.33,-5.25],main:[1.55,-2.65,2.40],nose:-3.67,noz:[[.65,-.85,5.7,.5,.55],[-.65,-.85,5.7,.5,.55]],m:1.2,rough:.5,metal:.35,tint:'#9a7a3a'},
+ f18:{alb:0.62,eye:[0,1.2,-3.75],main:[1.55,-1.78,2.25],nose:-3.1,noz:[[.52,.05,7.0,.36],[-.52,.05,7.0,.36]],m:.95},
+ f16:{alb:0.78,eye:[0,.90,-4.05],main:[1.2,-1.85,.56],nose:-3.02,noz:[[0,0,4.7,.44]],m:.62,tint:'#8f7a42'},
+ f15:{alb:0.72,eye:[0,1.42,-5.12],main:[1.54,-2.15,1.99],nose:-3.29,noz:[[.69,.1,7.4,.44],[-.69,.1,7.4,.44]],m:.95},
  f14:{eye:[0,.43,-5.28],main:[2.47,-3.4,2.34],nose:-4.58,noz:[[1.48,-1.23,8.2,.5],[-1.48,-1.23,8.2,.5]],m:1.0},
- a10:{eye:[0,1.50,3.0],main:[2.68,-2.41,8.18],nose:2.86,noz:[[1.45,1.15,12.0,.4],[-1.45,1.15,12.0,.4]],m:.75,dry:1},
+ a10:{alb:0.75,eye:[0,1.50,3.0],main:[2.68,-2.41,8.18],nose:2.86,noz:[[1.45,1.15,12.0,.4],[-1.45,1.15,12.0,.4]],m:.75,dry:1},
  f117:{eye:[0,2.0,0],main:[2.2,-1.75,6.95],nose:.33,noz:[],m:1.0,rough:.8,metal:.1},
  b2:{eye:[-.4,.57,3.5],main:[5.85,-2.55,11.92],nose:1.24,noz:[],m:1.3,rough:.75,flex:.30},
  b1:{eye:[-.53,1.15,7.12],main:[1.9,-4.36,26.26],nose:9.01,noz:[[4.15,-1.75,33.6,.48],[2.55,-1.75,33.6,.48],[-4.15,-1.75,33.6,.48],[-2.55,-1.75,33.6,.48]],m:2.0,rough:.7,flex:.25},
  b52:{eye:[-.62,1.53,3.1],main:[1.2,-3.01,28.3],nose:13.4,noz:[],m:7.8,flex:.62,wg:4.4},
  sr71:{eye:[0,1.44,-13.4],main:[2.54,-1.55,1.6],nose:-9.0,noz:[[4.13,.7,8.6,.62],[-4.13,.7,8.6,.62]],m:1.35,rough:.66,metal:.35},
- su37:{eye:[0,1.45,5.02],main:[1.89,-2.52,13.22],nose:7.58,noz:[[1.17,-.2,19.6,.5],[-1.17,-.2,19.6,.5]],m:1.05,tv:['diag',15]},
+ su37:{alb:0.9,eye:[0,1.45,5.02],main:[1.89,-2.52,13.22],nose:7.58,noz:[[1.17,-.2,19.6,.5],[-1.17,-.2,19.6,.5]],m:1.05,tv:['diag',15]},
  su30:{eye:[0,1.42,5.3],main:[2.18,-2.52,13.63],nose:7.82,noz:[[1.17,-.2,19.1,.5],[-1.17,-.2,19.1,.5]],m:1.05},
  su57:{eye:[0,.60,5.0],main:[2.74,-2.4,13.26],nose:7.09,noz:[[1.45,-.3,20.0,.52],[-1.45,-.3,20.0,.52]],m:1.1,tv:['diag',16],rough:.6},
- mig29:{eye:[0,1.2,4.75],main:[1.61,-1.74,9.83],nose:6.28,noz:[[1.0,-.18,14.3,.42],[-1.0,-.18,14.3,.42]],m:.8},
- typhoon:{eye:[0,1.33,4.26],main:[1.86,-2.0,9.25],nose:5.97,noz:[[.47,-.07,15.3,.38],[-.47,-.07,15.3,.38]],m:.7}};
+ mig29:{alb:0.7,eye:[0,1.2,4.75],main:[1.61,-1.74,9.83],nose:6.28,noz:[[1.0,-.18,14.3,.42],[-1.0,-.18,14.3,.42]],m:.8},
+ typhoon:{alb:0.55,eye:[0,1.33,4.26],main:[1.86,-2.0,9.25],nose:5.97,noz:[[.47,-.07,15.3,.38],[-.47,-.07,15.3,.38]],m:.7}};
 // what each animation channel of the source models means in this game. s is the live pose, positive e = nose up, a = roll right, r = nose right
 const n=x=>+x||0,noz=s=>s.ab>0?.45+.55*s.ab:clamp(.85-n(s.thr)*1.5,0,.85),spd=s=>n(s.brake),lef=s=>clamp(n(s.aoa)*3+s.flap*.6,0,1);
+// a leg starts gently, travels at a steady rate and slows into its lock
+const leg=(s,off,i)=>{const x=clamp(s.gear*1.14-off,0,1);return(x+(x*x*(3-2*x)-x)*.65)*(1-.82*n(s.leg?.[i]))};
 const PM=[
  // the legs never move as one: nose first, then left, then right
- [/gear\/gear\[1\]\/position-norm/,s=>clamp(s.gear*1.14-.06,0,1)],[/gear\/gear\[2\]\/position-norm/,s=>clamp(s.gear*1.14-.13,0,1)],[/gear\/gear(\[\d\])?\/position-norm|sr71:.*float\[0\]/,s=>clamp(s.gear*1.14,0,1)],
+ [/gear\/gear\[1\]\/position-norm/,s=>leg(s,.06,0)],[/gear\/gear\[2\]\/position-norm/,s=>leg(s,.13,1)],[/gear\/gear(\[\d\])?\/position-norm|sr71:.*float\[0\]/,s=>leg(s,0,2)],
  [/gear\[0\]\/compression-norm|gear\/gear\/compression/,s=>s.comp?clamp(n(s.comp[2])*2.4,0,1):0],[/gear\[(1|3|4)\]\/compression-norm/,s=>s.comp?clamp(n(s.comp[0])*2.4,0,1):0],[/gear\[(2|5)\]\/compression-norm/,s=>s.comp?clamp(n(s.comp[1])*2.4,0,1):0],
  [/compression-m$/,(s,i)=>s.comp?n(s.comp[i===0?2:i===1?0:1]):0],[/compression-adjusted-ft/,s=>s.comp?n(s.comp[2]):0],
  [/caster-angle|typhoon:.*float\[14\]/,s=>n(s.steer)*57*s.gear],[/steering-norm|NWS|f16:.*float\[7\]/,s=>n(s.steer)*s.gear],
- [/tailhook/,s=>s.hook?1:0],[/launchbar/,s=>0],[/canopy\/position|canopy-pos|sr71:.*float\[2\]/,s=>n(s.canopy)],
+ [/tailhook/,s=>n(s.hook)],[/launchbar/,s=>0],[/canopy\/position|canopy-pos|sr71:.*float\[2\]/,s=>n(s.canopy)],
  [/baydoors|bombbay|b1:.*float\[[234]\]/,s=>n(s.bay)],[/mixture/,s=>1-n(s.stovl)],[/nozzle-yaw/,s=>n(s.stovl)>.3?-n(s.r):0],
  [/nozzle-animation/,s=>1],[/engine\[\d\]\/throttle/,s=>n(s.thr)],[/n2$/,s=>0],
  [/nozzle-pos-norm|f15:.*float\[1[01]\]|typhoon:.*float\[[67]\]|sr71:.*float\[[78]\]/,noz],
@@ -92,11 +94,11 @@ export function buildReal(tpl,{paint='std',PAINTS=[],stores=true}={}){
   // shared chain of hinges as nested groups
   const trie=new Map(),nodes=[],node=ch=>{let p=body,k='';for(const i of ch){k+='/'+i;let g=trie.get(k);if(!g){g=new T.Group();g.matrixAutoUpdate=false;g.userData.a=i;p.add(g);trie.set(k,g);nodes.push(g)}p=g}return p};
   let half=0;for(const g of geo){g.boundingBox||g.computeBoundingBox();half=Math.max(half,g.boundingBox.max.x)}
-  const pt=PAINTS.find(p=>p.id===paint&&p.c),pc=pt?.c||['#fff','#fff','#fff'],skinTex=new Set();{const w={};js.prims.forEach((p,i)=>{if(p.t&&!p.k)w[p.t]=(w[p.t]||0)+p.i});for(const k in w)if(w[k]>Math.max(...Object.values(w))*.12&&!/glass|panel|gear|nozz|engine|wheel|canopy|cockpit/.test(k))skinTex.add(k)}
-  const flex={value:0},U=on=>({flex,halfW:{value:half},pA:{value:new T.Color(pc[0])},pB:{value:new T.Color(pc[1])},pC:{value:new T.Color(pc[2])},pOn:{value:on&&pt?.c?1:0},pHard:{value:pt?.hard?1:0},pShow:{value:pt?.show?1:0},pAvg:{value:{f117:.02,b2:.05,sr71:.05,b1:.09}[id]||.24},grime:{value:on?.85:.35}});
+  const alb=R.alb||1,pt=PAINTS.find(p=>p.id===paint&&p.c),pc=pt?.c||['#fff','#fff','#fff'],skinTex=new Set();{const w={};js.prims.forEach((p,i)=>{if(p.t&&!p.k)w[p.t]=(w[p.t]||0)+p.i});for(const k in w)if(w[k]>Math.max(...Object.values(w))*.12&&!/glass|panel|gear|nozz|engine|wheel|canopy|cockpit/.test(k))skinTex.add(k)}
+  const flex={value:0},U=on=>({flex,halfW:{value:half},pA:{value:new T.Color(pc[0])},pB:{value:new T.Color(pc[1])},pC:{value:new T.Color(pc[2])},pOn:{value:on&&pt?.c?1:0},pHard:{value:pt?.hard?1:0},pShow:{value:pt?.show?1:0},pAvg:{value:{f117:.02,b2:.05,sr71:.05,b1:.09}[id]||.24*alb},grime:{value:on?.85:.35}});
   const mats={},mat=p=>{const k=[p.t,p.gl,p.tr,p.k,!p.t&&p.dark].join();if(mats[k])return mats[k];const info=js.tex[p.t],liv=tpl.livT?.[String(paint).slice(4)]?.[p.t]||null;let m;
     if(p.gl){m=new T.MeshStandardMaterial({color:R.tint||'#a9bcc4',transparent:true,opacity:R.tint?.34:clamp(1-p.tr,.12,.34),roughness:.03,metalness:.25,envMapIntensity:1.5,depthWrite:false,side:T.FrontSide});m.userData.glass=1}
-    else{m=new T.MeshStandardMaterial({vertexColors:true,map:liv||tx[p.t]||null,roughness:p.k?.75:R.rough||.55,metalness:p.k?.05:R.metal??.22,envMapIntensity:.85,side:T.DoubleSide});if(tx[p.t+'_n']&&!p.k){m.normalMap=tx[p.t+'_n'];m.normalScale=new T.Vector2(.55,.55)}
+    else{m=new T.MeshStandardMaterial({color:new T.Color().setScalar(p.k||/pilot|seat|panel|gear|tire|wheel/.test(p.t||'')?1:alb),vertexColors:true,map:liv||tx[p.t]||null,roughness:p.k?.75:R.rough||.55,metalness:p.k?.05:R.metal??.22,envMapIntensity:.85,side:T.DoubleSide});if(tx[p.t+'_n']&&!p.k){m.normalMap=tx[p.t+'_n'];m.normalScale=new T.Vector2(.55,.55)}
       if(info?.al===1)m.alphaTest=.45;if(info?.al===2){m.transparent=true;m.alphaTest=.02}
       const on=skinTex.has(p.t)||(!p.t&&!p.k&&id==='sr71'&&p.dark),u=U(on);m.onBeforeCompile=skinShader(u);m.customProgramCacheKey=()=>'real'}
     return mats[k]=m};
@@ -114,7 +116,7 @@ export function buildReal(tpl,{paint='std',PAINTS=[],stores=true}={}){
   let para=null;if(HAS_CHUTE.includes(id)){para=new T.Group();const n=16,v=[],c=[],ln=[];for(let i=0;i<n;i++)for(let j=0;j<5;j++){const a=i/n*6.2832,b=(i+1)/n*6.2832,t0=.12+j*.26,t1=t0+.26,P=(a,t)=>[Math.cos(a)*Math.sin(t),Math.sin(a)*Math.sin(t),-Math.cos(t)*.75],q=[P(a,t0),P(b,t0),P(b,t1),P(a,t1)];if(j!==3)for(const k of[0,1,2,0,2,3]){v.push(...q[k]);c.push(...(i%2?[.86,.84,.78]:[.80,.30,.14]))}if(j===4)ln.push(...q[3],0,0,-3.4)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();para.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95})));const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(ln,3));para.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:'#cfcabd'})));para.visible=false;root.add(para)}
   const tm=new T.Matrix4(),q=new T.Quaternion(),ax=V();let lt=0;
   const upd=(s,force)=>{for(const a of A){const v=a.f(s);if(v===a.v&&!force){a.ch=false;continue}if(Math.abs(v-a.v)<1e-5){a.ch=false;continue}a.v=v;a.ch=true;if(a.r){q.setFromAxisAngle(a.ax,v*D);a.M.makeRotationFromQuaternion(q);ax.copy(a.c).applyQuaternion(q);a.M.setPosition(a.c.x-ax.x,a.c.y-ax.y,a.c.z-ax.z)}else a.M.makeTranslation(a.ax.x*v,a.ax.y*v,a.ax.z*v)}for(const g of nodes){const a=A[g.userData.a];if(a.ch||force){g.matrix.copy(a.M);g.matrixWorldNeedsUpdate=true}}};
-  root.userData.update=s=>{const dt=clamp(s.t-lt,0,.1);lt=s.t;const gl=s.g??1;flex.value=clamp((gl-(s.gear>.9&&gl<1.2&&s.wow?1.9:0))*(R.flex||.02),-1.6,2.6);
+  root.userData.update=s=>{const dt=clamp(s.t-lt,0,.1);lt=s.t;const gl=s.g??1;flex.value=clamp((gl-(s.sag??(s.gear>.9&&gl<1.2&&s.wow?1.9:0)))*(R.flex||.02),-1.6,2.6);
     if(R.tv){const run=n(s.thr)>.02,k=Math.min(1,dt*9+(dt?0:1)),lim=R.tv[1],w=sd=>run?clamp(-s.e-s.r*sd-s.a*sd*.35,-1,1)*lim*(s.tvc??1):10;live.tvL+=(w(-1)-live.tvL)*k;live.tvR+=(w(1)-live.tvR)*k}
     upd(s);{const w=s.gear>.03;for(const m of whl)m.visible=w}const fk=s.ab>0?.55+.45*s.ab:0;
     for(const f of flames){const on=fk>0;f.f.set(fk,s.t,lerp(.72,1.5,n(s.night)));f.gl.visible=on;f.gl.scale.setScalar(f.r*(6+fk*5));f.gl.material.opacity=fk*lerp(.05,.24,n(s.night));

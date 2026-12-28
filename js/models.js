@@ -268,7 +268,7 @@ export function buildJet(id,{paint='std',call='',detail=1,stores=true}={}){
   const Q=new T.Quaternion();
   // live pose. e pitch up, a roll right, r yaw right (all -1..1), flap, gear, brake, sweep, ab, thr, stovl, aoa, g, mach, bay, chute, spin
   const TV={su37:['diag',15],su30:['diag',15],su57:['diag',16],f22:['vert',20]}[id],deltas=['typhoon','rafale','tejas','j20'].includes(id),hasTail=sh.surf.some(w=>w.all==='elev');let lt=0,rollA=0;const ax=new T.Vector3();
-  root.userData.update=s=>{const dt=clamp(s.t-lt,0,.1);lt=s.t;const gl=(s.g??1),fx=clamp((gl-(s.gear>.9&&gl<1.2&&s.wow?1.9:0))*({b52:.62,b2:.30,b1:.32,a10:.06}[id]||.022),-1.6,2.6);flexU.value=fx;const aoa=s.aoa||0;
+  root.userData.update=s=>{const dt=clamp(s.t-lt,0,.1);lt=s.t;const gl=(s.g??1),fx=clamp((gl-(s.sag??(s.gear>.9&&gl<1.2&&s.wow?1.9:0)))*({b52:.62,b2:.30,b1:.32,a10:.06}[id]||.022),-1.6,2.6);flexU.value=fx;const aoa=s.aoa||0;
     for(const q of mv){let a=0;const k=q.kind;
       if(k==='elev')a=-s.e*20*D-(hasTail?s.a*q.side*7*D:0);
       else if(k==='can')a=s.e*18*D-aoa*.45-(s.brake>.02&&id==='rafale'?s.brake*28*D:0);
@@ -281,8 +281,8 @@ export function buildJet(id,{paint='std',call='',detail=1,stores=true}={}){
       else if(k==='rud')a=s.r*24*D+(sh.fins.length&&sh.fins[0].x&&s.brake?q.side*s.brake*(BT==='surf'?22:9)*D:0);
       if(k==='swing')a=-q.side*q.deg*D*s.sweep;
       q.m.quaternion.setFromAxisAngle(q.axis,a);if(q.by!=null&&q.m.parent===root){const u=Math.abs(q.bx)/half;q.m.position.y=q.by+fx*u*u;if(fx&&k!=='rud'){ax.set(0,0,1);q.m.rotateOnWorldAxis?.(ax,Math.atan(2*fx*u/half)*Math.sign(q.bx))}}}
-    for(const g of gears){const k=1-s.gear;g.g.rotation.x=(g.nose?1:-1)*k*1.62;g.g.visible=s.gear>.03;g.g.scale.setScalar(1-.55*Math.max(0,k-.5)*2);const cp=s.comp?(g.nose?s.comp[2]:g.side<0?s.comp[0]:s.comp[1])||0:0;g.g.position.y=g.y+cp*s.gear;if(g.nose)g.g.rotation.y=-(s.steer||0)*s.gear;if(g.spin)g.wg.rotation.x-=(s.roll||0)*dt/g.r}
-    if(hook){hook.rotation.x+=((s.hook?.62:.02)-hook.rotation.x)*Math.min(1,dt*5+.0)}
+    for(const g of gears){const k0=1-clamp(s.gear*1.14-(g.nose?0:g.side<0?.06:.13),0,1)*(1-.82*(s.leg?.[g.nose?2:g.side<0?0:1]||0)),k=k0+(k0*k0*(3-2*k0)-k0)*.65;g.g.rotation.x=(g.nose?1:-1)*k*1.62;g.g.visible=s.gear>.03;g.g.scale.setScalar(1-.55*Math.max(0,k-.5)*2);const cp=s.comp?(g.nose?s.comp[2]:g.side<0?s.comp[0]:s.comp[1])||0:0;g.g.position.y=g.y+cp*s.gear;if(g.nose)g.g.rotation.y=-(s.steer||0)*s.gear;if(g.spin)g.wg.rotation.x-=(s.roll||0)*dt/g.r}
+    if(hook){const h=s.hook===true?1:+s.hook||0;hook.rotation.x=.02+h*.60}
     for(const p of panels){let v=p.k==='brake'?s.brake:Math.max(s.brake,clamp(s.a*p.side,0,1)*.7);p.i.rotation.x=p.a*v;if(p.h&&p.x){const u=Math.abs(p.x)/half;p.h.position.y=p.y0+fx*u*u}}
     for(const q of bay){const v=s.bay||0;if(q.i)q.i.rotation.z=q.u*v*1.45;else if(q.hole)q.hole.visible=v>.02;else q.m.visible=v>.05}
     for(const q of spikes)q.position.z=.66*clamp(((s.mach||0)-1.6)/1.6,0,1);for(const q of nods)q.rotation.x=clamp((s.mach>1?4:-4)-aoa/D*.45,-11,4)*D*-1;if(gunM&&s.gun)gunM.rotation.z+=dt*40;

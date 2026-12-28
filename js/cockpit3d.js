@@ -1,5 +1,6 @@
 // Real cockpits. Panels, switches and gauges are the ones modelled by the FlightGear community for each aircraft; the live
 // screens, the head up display and what every control does come from this game.
+import {Springs} from './pose.js';
 import * as T from 'three';
 import {Cockpit,styleOf,TH} from './cockpit.js';
 import {comp,loadReal} from './real.js';
@@ -14,11 +15,15 @@ const LOOK={f18:{k:.9,l:.030},f22:{k:.20,r:.78},sr71:{k:.13,l:.014},f35:{k:.62,t
 const LV={e:o=>-o.f.stick.p,a:o=>o.f.stick.r,r:o=>o.f.stick.y,roll:o=>o.f.bank,pitch:o=>o.f.pitch,hdg:o=>o.f.hdg,zero:()=>0,clock:o=>o.sec,cmin:o=>o.sec/60,alt:o=>o.f.pos.y*FT,altm:o=>o.f.pos.y,ias:o=>o.f.ias*KT,kmh:o=>o.f.ias*3.6,slip:o=>clamp((o.f.beta||0)*2,-1,1),fpm:o=>clamp(o.f.vs*196.85,-6000,6000),fps:o=>o.f.vs*3.281,turn:o=>clamp(Math.sin(o.f.bank*D)*1.2,-1.5,1.5),
  thr:o=>o.f.throttle,n0:o=>o.sys.rpm[0]*(64+36*o.f.throttle),n1:o=>o.sys.rpm[1]*(64+36*o.f.throttle),ittn:o=>o.sys.rpm[0]*(.35+.5*o.f.throttle),egt:o=>200+o.sys.rpm[0]*(500+900*o.f.throttle),oil:o=>o.sys.rpm[0]*38,oiln:o=>o.sys.rpm[0]*.6,pph:o=>(o.f.ff||0)*7937/(o.f.s.n>1?2:1),noz:o=>o.f.ab>0?.4+.6*o.f.ab:clamp(.8-o.f.throttle,0,.8),epr:o=>1+o.sys.rpm[0]*o.f.throttle*1.8,fueln:o=>o.f.fuel/o.f.fuelMax,fuel:o=>o.f.fuel*2.2046,hyd:o=>3000*Math.max(o.sys.rpm[0],o.sys.rpm[1]),oxy:()=>8,cab:o=>Math.min(8000,o.f.pos.y*FT),
  mach:o=>o.f.mach,aoa:o=>o.f.alpha*R2D,g:o=>o.f.nG,gz:o=>-32.2*o.f.nG,agl:o=>o.f.agl*FT,flap:o=>o.f.flapPos,brk:o=>o.f.brkPos,gear:o=>o.f.gearPos,inhg:()=>29.92,mmhg:()=>760,swp:o=>o.f.sweep||0};
+// needles and the stick have mass: how quickly each one follows, in radians per second
+const LAG={e:26,a:26,r:22,thr:14,slip:6,fpm:3.2,fps:3.2,turn:6,aoa:9,g:9,gz:9,noz:5,egt:1.4,ittn:1.6,pph:3,epr:3,n0:6,n1:6,oil:2,oiln:2,hyd:3,ias:14,kmh:14,mach:12,cab:1};
 export class RealCockpit extends Cockpit{
+  lagged(k,f){const w=LAG[k];if(!w)return f;const c={t:-1,v:0};return o=>{if(c.t!==this.ft){c.t=this.ft;c.v=this.spr.to(k,+f(o)||0,w,this.dt9||.016)}return c.v}}
+
   build(spec,act){const t=TPL[spec.id];this.real=!!t;if(!t)return super.build(spec,act);
     for(const d of this.disp||[]){d.t?.dispose?.();d.mat?.dispose?.()}if(this.own)for(const g of this.own)g.dispose();this.root.traverse(o=>{if(o.userData.own)o.geometry?.dispose?.()});this.root.clear();this.own=[];this.spec=spec;const st=this.st=styleOf(spec.id),js=t.js,th=this.th=TH[st.th]||TH.col,id=spec.id;this.ctl=[];this.hits=[];this.disp=[];this.glass=null;this.combiner=null;this.lab=null;this.last=null;this.tick=0;
-    const body=new T.Group();body.position.set(-js.eye[0],-js.eye[1],-js.eye[2]);this.root.add(body);this.av={};this.tg=new Float32Array(js.tg||0);this.tv=new Float32Array(js.tg||0);const me=this;
-    const live={id,key:k=>{const[a,b]=[k[1],k.slice(3)];return a==='k'?LV[b]||(()=>0):a==='a'?()=>me.av[b]||0:()=>me.tv[+b]}};
+    const body=new T.Group();body.position.set(-js.eye[0],-js.eye[1],-js.eye[2]);this.root.add(body);this.av={};this.spr=new Springs();this.ft=0;this.tg=new Float32Array(js.tg||0);this.tv=new Float32Array(js.tg||0);const me=this;
+    const live={id,key:k=>{const[a,b]=[k[1],k.slice(3)];return a==='k'?me.lagged(b,LV[b]||(()=>0)):a==='a'?()=>me.av[b]||0:()=>me.tv[+b]}};
     this.A=js.an.map(a=>({r:a[0]==='r',f:comp(a[1],id,live),ax:V(...a[2]),c:V(...a[3]),v:NaN,ch:false,M:new T.Matrix4()}));
     const trie=new Map();this.nodes=[];const node=ch=>{let p=body,k='';for(const i of ch){k+='/'+i;let g=trie.get(k);if(!g){g=new T.Group();g.matrixAutoUpdate=false;g.userData.a=i;p.add(g);trie.set(k,g);this.nodes.push(g)}p=g}return p};
     const L=LOOK[id]||{},k=L.k??1,mats={};this.lampU={value:0};
@@ -46,7 +51,7 @@ export class RealCockpit extends Cockpit{
     this.root.updateMatrixWorld(true);this.pose(null,true)}
   pose(o,force){const q=this.q1||(this.q1=new T.Quaternion()),ax=this.v1||(this.v1=V());o=o||this.last;if(!o)return;for(const a of this.A){const v=a.f(o);a.ch=false;if(!force&&Math.abs(v-a.v)<2e-4)continue;if(!Number.isFinite(v))continue;a.v=v;a.ch=true;if(a.r){q.setFromAxisAngle(ax.copy(a.ax).normalize(),v*D);a.M.makeRotationFromQuaternion(q);ax.copy(a.c).applyQuaternion(q);a.M.setPosition(a.c.x-ax.x,a.c.y-ax.y,a.c.z-ax.z)}else a.M.makeTranslation(a.ax.x*v,a.ax.y*v,a.ax.z*v)}
     for(const g of this.nodes){const a=this.A[g.userData.a];if(a.ch){g.matrix.copy(a.M);g.matrixWorldNeedsUpdate=true}}}
-  update(dt,s){if(!this.real)return super.update(dt,s);const now=new Date();s.sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();const first=!this.last;this.last=s;
+  update(dt,s){if(!this.real)return super.update(dt,s);const now=new Date();s.sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();const first=!this.last;this.last=s;this.ft++;this.dt9=clamp(dt,.001,.1);
     for(const c of this.ctl){const g=+c.get()||0,k=c.slow?4:14,v=this.av[c.id]??g;this.av[c.id]=v+(g-v)*Math.min(1,dt*k);c.anim?.(c,this.av[c.id])}for(let i=0;i<this.tg.length;i++)this.tv[i]+=(this.tg[i]-this.tv[i])*Math.min(1,dt*14);
     this.pose(s,first);const on=s.power,n=this.disp.reduce((a,d)=>a+d.cells.length,0);this.tick++;let k=0;const pick=this.tick%Math.max(2,n);
     for(const d of this.disp){d.mat.color.setScalar(on?.72+.28*(1-s.night):1);d.cells.forEach((p,i)=>{if(k++===pick||this.tick<n+2||d.was!==on){const w=d.cv.width/d.cells.length;if(on){drawPage(d.c,i*w,0,w,d.cv.height,p,s,this.th);if(d.cells.length>1){d.c.strokeStyle='#1b2a30';d.c.lineWidth=3;d.c.strokeRect(i*w,0,w,d.cv.height)}}else{d.c.fillStyle='#050607';d.c.fillRect(0,0,d.cv.width,d.cv.height)}d.t.needsUpdate=true}});d.was=on}

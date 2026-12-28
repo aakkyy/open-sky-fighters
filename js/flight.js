@@ -1,6 +1,7 @@
 // Flight model: rigid body, real atmosphere, lift, drag, thrust, stall, ground contact, fly by wire.
 // World: x east, y up, z south. Body: nose is -z, right wing +x, up +y. p,q,r = roll right, pitch up, yaw right.
 import * as T from 'three';
+import {Hydraulics} from './hyd.js';
 export const G=9.80665, KT=1.943844, FT=3.28084, R2D=180/Math.PI, D2R=Math.PI/180;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t;
 export const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -63,7 +64,10 @@ export class Flight{
     this.nd=.5*this.vd*this.vd/(.8*o.S*G);
     this.reset();
   }
-  reset(){Object.assign(this,{throttle:0,rpm:.0,fuel:this.fuelMax,gearPos:1,flapPos:0,brkPos:0,sweep:0,stovl:0,nG:1,qb:0,nx:0,str:[0,0,0],whl:[0,0,0],smk:[0,0,0],dmg:{tyre:[0,0,0],leg:[0,0,0]},scr:null,airT:9,two:0,ff:0,alpha:0,beta:0,mach:0,tas:0,ias:0,vs:0,agl:0,
+  // the gear is three separate legs; gearPos is how far they are out together
+  get gearPos(){return this.hy.gear}
+  set gearPos(v){this.hy.set(v)}
+  reset(){(this.hy||(this.hy=new Hydraulics(this.s))).reset();Object.assign(this,{throttle:0,rpm:.0,fuel:this.fuelMax,flapPos:0,brkPos:0,sweep:0,stovl:0,nG:1,qb:0,nx:0,str:[0,0,0],whl:[0,0,0],smk:[0,0,0],dmg:{tyre:[0,0,0],leg:[0,0,0]},scr:null,airT:9,two:0,ff:0,alpha:0,beta:0,mach:0,tas:0,ias:0,vs:0,agl:0,
       pitch:0,bank:0,hdg:0,ab:0,wow:true,crash:null,stick:{p:0,r:0,y:0},trap:null,cat:0,catS:0,thrust:0,buffet:0,touch:null,drag:0,hoverV:0,surf:{e:0,a:0,r:0}});this.p=this.q=this.r=0;this.vk={}}
   setGear(g){Object.assign(this.gear,g);const a=this.gear;this.shN=clamp(a.m/(a.m-a.n),.06,.3)}
   // load on one strut at compression x, in units of its parked load
@@ -89,8 +93,7 @@ export class Flight{
     // moving parts
     const mv=(k,to,rate,soft=.45)=>{const d=to-this[k],a=rate/soft;let v=this.vk[k]||0;const t=Math.sign(d)*Math.min(rate,Math.sqrt(2*a*Math.abs(d)*.9));v+=clamp(t-v,-a*dt*1.6,a*dt*1.6);if(Math.abs(d)<=Math.abs(v)*dt+2e-5&&d*v>=0){this[k]=to;v=0}else this[k]+=v*dt;this.vk[k]=v};
     const go=(k,to,rate)=>{const d=to-this[k];this[k]+=clamp(d,-rate*dt,rate*dt)};
-    mv('gearPos',c.gear?1:0,s.bomber?.13:.19,.5);mv('flapPos',c.flap||0,.24,.6);mv('brkPos',c.brake?1:0,.85,.28);mv('stovl',s.stovl&&c.stovl?1:0,.22);
-    if(s.swing)mv('sweep',c.sweep==null?smooth(.55,1.02,M):c.sweep,.15,.8);
+    this.hy.step(dt,this,c);mv('stovl',s.stovl&&c.stovl?1:0,.22);
     // engines
     const run=c.engine?1:0,tgt=run?Math.max(.0,c.throttle):0;
     if(run){const up=tgt>this.throttle,rate=(up?(this.throttle>=.8?.30:lerp(.13,.50,smooth(.02,.4,this.throttle))):.46)/(s.bomber?1.5:1);go('throttle',tgt,rate);go('rpm',1,.16)}
@@ -149,6 +152,7 @@ export class Flight{
     const tv=s.tvc?1.5*Fth/(s.T[1]*1e3):0;
     const stov=this.stovl;
     let qA=(2.6/big)*eff+tv+2.2*stov,pA=(9/(big*big))*Math.min(1.2,eff*1.1)+tv*1.2+3*stov,rA=(1.3/big)*eff+tv*.6+1.6*stov;
+    {const au=.06+.94*this.hy.auth;qA*=au;pA*=au;rA*=au}                      // no pressure, no controls
     const stabQ=-(1.1/big)*eff*Math.sin(alpha)*(1+2.2*fS),stabR=(3.2/big)*eff*Math.sin(beta)*(1-.7*fS);
     let pC=sr*s.roll*D2R*clamp(qb/qref*.9+.12,0,1)*(1-.75*smooth(12*D2R,40*D2R,xa))*(M>1.2?.7:1);
     let rC=pC*sa+G/VV*this.right.y*-1*clamp(V/60,0,1)+(beta-(-sy*9*D2R))*(1.6/big);

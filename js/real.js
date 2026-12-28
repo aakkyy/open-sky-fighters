@@ -4,31 +4,32 @@ import * as T from 'three';
 import {SHAPES} from './shapes.js';
 import {glow,HAS_CHUTE} from './models.js';
 import {Plume} from './plume.js';
+import {rig,RIG} from './rig.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),D=Math.PI/180,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // per aircraft: eye = pilot's eye in the model's own metres, main = main wheel [half track, bottom y, z], nose = nose wheel z,
 // noz = flame points [x, y, z, radius, squash], half = half span, m = distance from centre of gravity back to the main wheels
 export const REAL={
- f35:{alb:0.55,eye:[0,1.15,-4.95],main:[2.07,-2.0,1.75],nose:-3.76,noz:[[0,0,5.3,.56]],m:1.35,tilt:1,rough:.62},
- f22:{alb:0.75,eye:[0,.33,-5.25],main:[1.55,-2.65,2.40],nose:-3.67,noz:[[.65,-.85,5.7,.5,.55],[-.65,-.85,5.7,.5,.55]],m:1.2,rough:.5,metal:.35,tint:'#9a7a3a'},
- f18:{alb:0.62,eye:[0,1.2,-3.75],main:[1.55,-1.78,2.25],nose:-3.1,noz:[[.52,.05,7.0,.36],[-.52,.05,7.0,.36]],m:.95},
- f16:{alb:0.78,eye:[0,.90,-4.05],main:[1.2,-1.85,.56],nose:-3.02,noz:[[0,0,4.7,.44]],m:.62,tint:'#8f7a42'},
- f15:{alb:0.72,eye:[0,1.42,-5.12],main:[1.54,-2.15,1.99],nose:-3.29,noz:[[.69,.1,7.4,.44],[-.69,.1,7.4,.44]],m:.95},
- f14:{eye:[0,.43,-5.28],main:[2.47,-3.4,2.34],nose:-4.58,noz:[[1.48,-1.23,8.2,.5],[-1.48,-1.23,8.2,.5]],m:1.0},
- a10:{alb:0.75,eye:[0,1.50,3.0],main:[2.68,-2.41,8.18],nose:2.86,noz:[[1.45,1.15,12.0,.4],[-1.45,1.15,12.0,.4]],m:.75,dry:1},
- f117:{eye:[0,2.0,0],main:[2.2,-1.75,6.95],nose:.33,noz:[],m:1.0,rough:.8,metal:.1},
- b2:{eye:[-.4,.57,3.5],main:[5.85,-2.55,11.92],nose:1.24,noz:[],m:1.3,rough:.75,flex:.30},
- b1:{eye:[-.53,1.15,7.12],main:[1.9,-4.36,26.26],nose:9.01,noz:[[4.15,-1.75,33.6,.48],[2.55,-1.75,33.6,.48],[-4.15,-1.75,33.6,.48],[-2.55,-1.75,33.6,.48]],m:2.0,rough:.7,flex:.25},
- b52:{eye:[-.62,1.53,3.1],main:[1.2,-3.01,28.3],nose:13.4,noz:[],m:7.8,flex:.62,wg:4.4},
- sr71:{eye:[0,1.44,-13.4],main:[2.54,-1.55,1.6],nose:-9.0,noz:[[4.13,.7,8.6,.62],[-4.13,.7,8.6,.62]],m:1.35,rough:.66,metal:.35},
- su37:{alb:0.9,eye:[0,1.45,5.02],main:[1.89,-2.52,13.22],nose:7.58,noz:[[1.17,-.2,19.6,.5],[-1.17,-.2,19.6,.5]],m:1.05,tv:['diag',15]},
- su30:{eye:[0,1.42,5.3],main:[2.18,-2.52,13.63],nose:7.82,noz:[[1.17,-.2,19.1,.5],[-1.17,-.2,19.1,.5]],m:1.05},
- su57:{eye:[0,.60,5.0],main:[2.74,-2.4,13.26],nose:7.09,noz:[[1.45,-.3,20.0,.52],[-1.45,-.3,20.0,.52]],m:1.1,tv:['diag',16],rough:.6},
- mig29:{alb:0.7,eye:[0,1.2,4.75],main:[1.61,-1.74,9.83],nose:6.28,noz:[[1.0,-.18,14.3,.42],[-1.0,-.18,14.3,.42]],m:.8},
- typhoon:{alb:0.55,eye:[0,1.33,4.26],main:[1.86,-2.0,9.25],nose:5.97,noz:[[.47,-.07,15.3,.38],[-.47,-.07,15.3,.38]],m:.7}};
+ f35:{alb:0.55,eye:[0,1.15,-4.95],main:[2.07,-2.0,1.75],nose:-3.76,noz:[[0,.22,6.08,.46]],core:1.3,m:1.35,tilt:1,rough:.62},
+ f22:{alb:0.75,eye:[0,.33,-5.25],main:[1.55,-2.65,2.40],nose:-3.67,noz:[[.65,-.84,7.1,.54,.42],[-.65,-.84,7.1,.54,.42]],cr:.98,m:1.2,rough:.5,metal:.35,tint:'#9a7a3a'},
+ f18:{alb:0.62,eye:[0,1.2,-3.75],main:[1.55,-1.78,2.25],nose:-3.1,noz:[[.52,.06,7.32,.42],[-.52,.06,7.32,.42]],m:.95},
+ f16:{alb:0.78,eye:[0,.90,-4.05],main:[1.2,-1.85,.56],nose:-3.02,noz:[[0,0,4.62,.46]],m:.62,tint:'#8f7a42'},
+ f15:{alb:0.72,eye:[0,1.42,-5.12],main:[1.54,-2.15,1.99],nose:-3.29,noz:[[.705,.065,8.25,.50],[-.705,.065,8.25,.50]],can:[[.705,.065,6.2,7.34,.66,.625],[-.705,.065,6.2,7.34,.66,.625]],m:.95},
+ f14:{eye:[0,.43,-5.28],main:[2.47,-3.4,2.34],nose:-4.58,noz:[[1.48,-1.24,8.40,.47],[-1.48,-1.24,8.40,.47]],can:[[1.48,-1.24,6.9,7.86,.68,.60],[-1.48,-1.24,6.9,7.86,.68,.60]],m:1.0},
+ a10:{alb:0.75,eye:[0,1.50,3.0],main:[2.68,-2.41,8.18],nose:2.86,noz:[[1.47,1.16,12.72,.47],[-1.47,1.16,12.72,.47]],m:.75,dry:1,core:1.5,cr:.96},
+ f117:{eye:[0,2.0,0],main:[2.2,-1.75,6.95],nose:.33,noz:[],hz:[[1.75,.36,10.3],[-1.75,.36,10.3]],m:1.0,rough:.8,metal:.1},
+ b2:{eye:[-.4,.57,3.5],main:[5.85,-2.55,11.92],nose:1.24,noz:[],hz:[[4.0,.2,15.8],[-4.0,.2,15.8]],m:1.3,rough:.75,flex:.30},
+ b1:{eye:[-.53,1.15,7.12],main:[1.9,-4.36,26.26],nose:9.01,noz:[[4.16,-1.68,33.80,.53],[2.53,-1.68,33.80,.53],[-4.11,-1.68,33.80,.53],[-2.49,-1.68,33.80,.53]],m:2.0,rough:.7,flex:.25},
+ b52:{eye:[-.62,1.53,3.1],main:[1.2,-3.01,28.3],nose:13.4,noz:[],hz:[[10.35,0,20],[-10.35,0,20],[18.15,-.25,26],[-18.15,-.25,26]],m:7.8,flex:.62,wg:4.4},
+ sr71:{eye:[0,1.44,-13.4],main:[2.54,-1.55,1.6],nose:-9.0,noz:[[4.13,.71,9.34,.66],[-4.13,.71,9.34,.66]],m:1.35,rough:.66,metal:.35},
+ su37:{alb:0.9,eye:[0,1.45,5.02],main:[1.89,-2.52,13.22],nose:7.58,noz:[[1.15,-.2,19.9,.36],[-1.15,-.2,19.9,.36]],fl:1.35,m:1.05,tv:['diag',15]},
+ su30:{hide:/27gears|^none$/,eye:[0,1.42,5.3],main:[2.18,-2.52,13.63],nose:7.82,noz:[[1.22,-.19,19.12,.47],[-1.22,-.19,19.12,.47]],m:1.05},
+ su57:{eye:[0,.60,5.0],main:[2.74,-2.4,13.26],nose:7.09,noz:[[1.61,.13,18.85,.42],[-1.61,.13,18.85,.42]],fl:1.1,m:1.1,tv:['diag',16],rough:.6},
+ mig29:{alb:0.7,eye:[0,1.2,4.75],main:[1.61,-1.74,9.83],nose:6.28,noz:[[.97,-.18,14.63,.42],[-.97,-.18,14.63,.42]],m:.8},
+ typhoon:{alb:0.55,eye:[0,1.33,4.26],main:[1.86,-2.0,9.25],nose:5.97,noz:[[.47,-.08,15.32,.36],[-.47,-.08,15.32,.36]],m:.7}};
 // what each animation channel of the source models means in this game. s is the live pose, positive e = nose up, a = roll right, r = nose right
 const n=x=>+x||0,noz=s=>s.ab>0?.45+.55*s.ab:clamp(.85-n(s.thr)*1.5,0,.85),spd=s=>n(s.brake),lef=s=>clamp(n(s.aoa)*3+s.flap*.6,0,1);
 // a leg starts gently, travels at a steady rate and slows into its lock
-const leg=(s,off,i)=>{const x=clamp(s.gear*1.14-off,0,1);return(x+(x*x*(3-2*x)-x)*.65)*(1-.82*n(s.leg?.[i]))};
+const leg=(s,off,i)=>{if(s.legs)return clamp(s.legs[i],0,1)*(1-.82*n(s.leg?.[i]));const x=clamp(s.gear*1.14-off,0,1);return(x+(x*x*(3-2*x)-x)*.65)*(1-.82*n(s.leg?.[i]))};
 const PM=[
  // the legs never move as one: nose first, then left, then right
  [/gear\/gear\[1\]\/position-norm/,s=>leg(s,.06,0)],[/gear\/gear\[2\]\/position-norm/,s=>leg(s,.13,1)],[/gear\/gear(\[\d\])?\/position-norm|sr71:.*float\[0\]/,s=>leg(s,0,2)],
@@ -37,7 +38,7 @@ const PM=[
  [/caster-angle|typhoon:.*float\[14\]/,s=>n(s.steer)*57*s.gear],[/steering-norm|NWS|f16:.*float\[7\]/,s=>n(s.steer)*s.gear],
  [/tailhook/,s=>n(s.hook)],[/launchbar/,s=>0],[/canopy\/position|canopy-pos|sr71:.*float\[2\]/,s=>n(s.canopy)],
  [/baydoors|bombbay|b1:.*float\[[234]\]/,s=>n(s.bay)],[/mixture/,s=>1-n(s.stovl)],[/nozzle-yaw/,s=>n(s.stovl)>.3?-n(s.r):0],
- [/nozzle-animation/,s=>1],[/engine\[\d\]\/throttle/,s=>n(s.thr)],[/n2$/,s=>0],
+ [/nozzle-animation/,s=>1],[/engine\[\d\]\/throttle/,s=>n(s.thr)],[/b1:.*n2$/,s=>75+25*noz(s)],[/n2$/,s=>0],
  [/nozzle-pos-norm|f15:.*float\[1[01]\]|typhoon:.*float\[[67]\]|sr71:.*float\[[78]\]/,noz],
  [/f16:.*float\[0\]/,noz],[/AICS\/ramp/,s=>sm(.6,2,n(s.mach))],[/ramp4-position|f15:.*float\[1[23]\]/,s=>clamp((n(s.mach)>1?-4:3)+n(s.aoa)/D*.35,-4,11)],
  [/f14:.*float\[0\]/,s=>.2941+.7059*n(s.sweep)],[/f14:.*float\[1\]/,s=>s.flap],[/f14:.*float\[2\]/,s=>s.sweep>.1?0:s.flap],[/f14:.*float\[3\]/,s=>Math.max(s.flap,s.sweep>.4?0:lef(s)*.7)],
@@ -49,8 +50,9 @@ const PM=[
  [/left-aileron-pos-deg/,s=>s.a*20-spd(s)*20],[/right-aileron-pos-deg/,s=>-s.a*20-spd(s)*20],[/left-flaperon-pos-deg/,s=>s.flap*30+s.a*10+spd(s)*22],[/right-flaperon-pos-deg/,s=>s.flap*30-s.a*10+spd(s)*22],
  [/lef-pos-deg/,s=>lef(s)*25],[/tvc-pos-norm/,s=>n(s.thr)>.02?-s.e*n(s.tvc??1):0],
  [/left-elevon/,s=>-s.e+s.a*.4],[/right-elevon/,s=>-s.e-s.a*.4],[/left-elevator|left-taileron/,s=>-s.e+s.a*.3],[/right-elevator|right-taileron/,s=>-s.e-s.a*.3],[/elevator-pos-norm/,s=>-s.e],
- [/left-aileron-pos-norm/,(s,i,m)=>(m.id==='typhoon'?-s.e*.6:0)+s.a],[/right-aileron-pos-norm/,(s,i,m)=>(m.id==='typhoon'?-s.e*.6:0)-s.a],[/aileron-pos-norm/,s=>s.a],
- [/flap-pos-norm/,s=>s.flap],[/slat-pos-norm/,lef],[/speedbrake-pos-norm/,spd],[/left.*spoiler/,s=>Math.max(spd(s),clamp(-s.a,0,1)*.7)],[/right.*spoiler/,s=>Math.max(spd(s),clamp(s.a,0,1)*.7)],
+ [/left-aileron-pos-norm/,(s,i,m)=>(m.id==='typhoon'?-s.e*.6:0)+s.a+(m.id==='b1'?0:n(s.droop)*.6)],[/right-aileron-pos-norm/,(s,i,m)=>(m.id==='typhoon'?-s.e*.6:0)-s.a+(m.id==='b1'?0:n(s.droop)*.6)],[/aileron-pos-norm/,s=>s.a],
+ [/flap-pos-norm/,s=>s.flap*(1-sm(.04,.16,n(s.sweep)))],[/slat-pos-norm/,lef],[/speedbrake-pos-norm/,spd],[/left.*spoiler/,s=>Math.max(spd(s),clamp(-s.a,0,1)*.7)],[/right.*spoiler/,s=>Math.max(spd(s),clamp(s.a,0,1)*.7)],
+ [/mig29:.*gear\[1\]\/wow/,(s,i,m)=>n(m.louv)],[/gear-down/,s=>s.gear>.5?1:0],
  [/wingflexer/,(s,i,m,k)=>(n(s.g??1)-1)*.03*(/tip/.test(k)?1:/outer/.test(k)?.6:/middle/.test(k)?.3:.12)],[/wing-fold/,s=>clamp((n(s.g??1)-1)*-.05,-.4,.15)],[/chute-pos/,s=>n(s.chute)],[/tvL$/,(s,i,m)=>m.tvL],[/tvR$/,(s,i,m)=>m.tvR]];
 import LIV from './liveries.js';
 export {LIV};
@@ -66,7 +68,7 @@ const K=await pak(id),b=K.buf(id+'.bin'),dv=new DataView(b),hl=dv.getUint32(4,tr
   const out=[],pr=[];for(const l of bins.values()){let n=0,m=0;for(const q of l){n+=q.c;m+=q.ix.length}const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),A=new Float32Array(n),C=new Float32Array(n*3),I=n>65535?new Uint32Array(m):new Uint16Array(m);let o=0,j=0;
     for(const q of l){P.set(q.P,o*3);N.set(q.N,o*3);U.set(q.U,o*2);A.set(q.A,o);col.setRGB(...q.p.rgb,T.SRGBColorSpace);for(let i=o;i<o+q.c;i++){C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b}for(let i=0;i<q.ix.length;i++)I[j++]=q.ix[i]+o;o+=q.c}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('aoV',new T.BufferAttribute(A,1));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(new T.BufferAttribute(I,1));out.push(g);pr.push({...l[0].p,i:m,rgb:l[0].p.rgb,dark:l.every(q=>Math.max(...q.p.rgb)<.25)})}
-  js.prims=pr;geo.length=0;geo.push(...out);
+  js.prims=pr;geo.length=0;geo.push(...out);rig(id,js,geo);
   const tx={};await Promise.all(Object.keys(js.tex).flatMap(k=>[[k,1],js.tex[k].n&&Math.max(...js.tex[k].sz)>=512&&[k+'_n',0]].filter(Boolean)).map(async([k,c])=>{tx[k]=await img(K,k,c)}));
   return{id,js,geo,tx}})().catch(e=>{delete cache[id];throw e}))}
 const TL=new T.TextureLoader(),img=async(K,k,c)=>{const u=K.url(k+'.webp');if(!u)return null;try{const t=await TL.loadAsync(u);if(c)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}catch{return null}finally{URL.revokeObjectURL(u)}};
@@ -80,9 +82,11 @@ float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float
 `+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   float wear=n3(vOb*vec3(1.7,2.3,.55))*.6+n3(vOb*vec3(7.,9.,1.6))*.4;
   if(pOn>.5){float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));float a=n3(vOb*vec3(.55,.9,.42)+3.),b=n3(vOb*vec3(.5,.8,.36)+11.);if(pHard>.5){vec3 q=vOb*vec3(.9,1.,.55);a=fract(floor(q.x+q.z*.7)*.37+floor(q.z-q.x*.5)*.61);b=fract(a*7.3);}vec3 pc=mix(pA,pB,pHard>.5?step(.52,a):smoothstep(.47,.53,a));pc=mix(pc,pC,pHard>.5?step(.72,b):smoothstep(.60,.66,b));if(pShow>.5){float s=vOb.z*.35-abs(vOb.x);pc=mix(pA,pB,step(.0,sin(s*1.4)-.55));pc=mix(pc,pC,step(.86,sin(s*1.4)));}diffuseColor.rgb=pc*clamp(l/pAvg,.25,1.5);}
-  diffuseColor.rgb*=mix(1.,.80+.34*wear,grime);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.82+.42*wear),.05,1.);').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vAoV;reflectedLight.indirectSpecular*=mix(vAoV*vAoV,1.,.12);reflectedLight.directDiffuse*=mix(.72,1.,vAoV);reflectedLight.directSpecular*=mix(.45,1.,vAoV);')};
+  diffuseColor.rgb*=mix(1.,.80+.34*wear,grime);`).replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP_TANGENTSPACE
+  {vec3 mN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;if(mN.z>.35){mN.xy*=normalScale;vec3 nn=tbn*mN;if(dot(nn,nn)>1e-4)normal=normalize(nn);}}
+#endif`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.82+.42*wear),.05,1.);').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vAoV;reflectedLight.indirectSpecular*=mix(vAoV*vAoV,1.,.12);reflectedLight.directDiffuse*=mix(.72,1.,vAoV);reflectedLight.directSpecular*=mix(.45,1.,vAoV);')};
 // turn the stored animation tables into fast functions
-export const comp=(x,id,m)=>{if(typeof x==='number')return()=>x;if(typeof x==='string'){if(x[0]==='@')return m.key(x);const k=id+':'+x,e=PM.find(p=>p[0].test(k)),i=+(x.match(/\[(\d)\]/)?.[1]??0);return e?s=>e[1](s,i,m,x):()=>0}
+export const comp=(x,id,m)=>{if(typeof x==='number')return()=>x;if(typeof x==='function')return x;if(x.wrap){const w=comp(x.wrap,id,m);return s=>x.f(s,w(s))}if(typeof x==='string'){if(x[0]==='@')return m.key(x);const k=id+':'+x,e=PM.find(p=>p[0].test(k)),i=+(x.match(/\[(\d)\]/)?.[1]??0);return e?s=>e[1](s,i,m,x):()=>0}
   const o=x[0];if(o==='lin'){const f=comp(x[1],id,m),a=x[2],b=x[3];return s=>f(s)*a+b}if(o==='clip'){const f=comp(x[1],id,m);return s=>clamp(f(s),x[2],x[3])}
   if(o==='tab'){const f=comp(x[1],id,m),t=x[2],l=t.length;return s=>{const v=f(s);if(v<=t[0][0])return t[0][1];for(let i=1;i<l;i++)if(v<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(v-a[0])/((b[0]-a[0])||1)}return t[l-1][1]}}
   const f=x.slice(1).map(y=>comp(y,id,m));if(o==='abs')return s=>Math.abs(f[0](s));if(o==='neg')return s=>-f[0](s);if(o==='div')return s=>{const b=f[1]?f[1](s):1;return b?f[0](s)/b:0};return o==='product'?s=>f.reduce((a,g)=>a*g(s),1):o==='sum'?s=>f.reduce((a,g)=>a+g(s),0):o==='difference'?s=>f.slice(1).reduce((a,g)=>a-g(s),f[0](s)):s=>f[0]?f[0](s):0};
@@ -90,7 +94,7 @@ export const comp=(x,id,m)=>{if(typeof x==='number')return()=>x;if(typeof x==='s
 export async function wearLivery(id,k){const t=await loadReal(id),l=LIV[id]?.[k];if(!l)return;t.livT=t.livT||{};if(!t.livT[k]){const K=t.livK||(t.livK=await pak(id+'-liv')),o={};for(const b in l[1])o[b]=await img(K,l[1][b],1);t.livT[k]=o}}
 export function buildReal(tpl,{paint='std',PAINTS=[],stores=true}={}){
   const{id,js,geo,tx}=tpl,R=REAL[id],sh=SHAPES[id],root=new T.Group(),ox=0,oz=-(R.main[2]-R.m),oy=0,body=new T.Group();body.position.set(ox,oy,oz);root.add(body);
-  const live={id,tvL:0,tvR:0},A=js.an.map(a=>({r:a[0]==='r',f:comp(a[1],id,live),ax:V(...a[2]),c:V(...a[3]),v:NaN,M:new T.Matrix4()}));
+  const live={id,tvL:0,tvR:0,louv:0},A=js.an.map(a=>({r:a[0]==='r',f:comp(a[1],id,live),ax:V(...a[2]),c:V(...a[3]),v:NaN,M:new T.Matrix4()}));
   // shared chain of hinges as nested groups
   const trie=new Map(),nodes=[],node=ch=>{let p=body,k='';for(const i of ch){k+='/'+i;let g=trie.get(k);if(!g){g=new T.Group();g.matrixAutoUpdate=false;g.userData.a=i;p.add(g);trie.set(k,g);nodes.push(g)}p=g}return p};
   let half=0;for(const g of geo){g.boundingBox||g.computeBoundingBox();half=Math.max(half,g.boundingBox.max.x)}
@@ -102,24 +106,28 @@ export function buildReal(tpl,{paint='std',PAINTS=[],stores=true}={}){
       if(info?.al===1)m.alphaTest=.45;if(info?.al===2){m.transparent=true;m.alphaTest=.02}
       const on=skinTex.has(p.t)||(!p.t&&!p.k&&id==='sr71'&&p.dark),u=U(on);m.onBeforeCompile=skinShader(u);m.customProgramCacheKey=()=>'real'}
     return mats[k]=m};
+  // the shadow has to bend with the wing, or a loaded wing shades itself
+  const dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dep.onBeforeCompile=q=>{q.uniforms.flex=flex;q.uniforms.halfW={value:half};q.vertexShader='uniform float flex,halfW;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat fk=clamp((abs(position.x)-halfW*.16)/(halfW*.84),0.,1.2);transformed.y+=flex*fk*fk;')};dep.customProgramCacheKey=()=>'realdepth';mats.dep=dep;
   const whl=[],pil=[],can=[],inn=[],canA=new Set(js.an.map((a,i)=>/canopy|"sr71|float\[2\]/.test(JSON.stringify(a[1]))&&(id==='sr71'||/canopy/.test(JSON.stringify(a[1])))?i:-1).filter(i=>i>=0));
-  js.prims.forEach((p,i)=>{const ch=js.ch[p.c],m=new T.Mesh(geo[i],mat(p));m.castShadow=!p.gl;m.receiveShadow=true;if(p.gl)m.renderOrder=3;node(ch).add(m);if(p.k==='g')whl.push(m);else if(p.k==='p')pil.push(m);else if(p.k==='i')inn.push(m);else if(ch.some(a=>canA.has(a))||p.gl)can.push(m)});
+  js.prims.forEach((p,i)=>{const ch=js.ch[p.c],m=new T.Mesh(geo[i],mat(p));m.castShadow=!p.gl;m.receiveShadow=true;if(p.gl)m.renderOrder=3;else if(js.tex[p.t]?.al!==1)m.customDepthMaterial=dep;node(ch).add(m);if(p.k==='g'||R.hide&&R.hide.test(p.t||'none')&&ch.some(a=>/gear.\[?\d?\]?.position/.test(JSON.stringify(js.an[a][1])||'')))whl.push(m);else if(p.k==='p')pil.push(m);else if(p.k==='i')inn.push(m);else if(ch.some(a=>canA.has(a))||p.gl)can.push(m)});
   const vis=l=>({set visible(v){l.forEach(m=>m.visible=v)},get visible(){return l[0]?.visible??true},rotation:{}});
+  // engine casing between the airframe and the nozzle where the source model has a gap
+  for(const[x,y,z0,z1,r0,r1]of R.can||[]){const pr=[],N=22;for(let i=0;i<=N;i++){const u=i/N,k=i%5===2?.012:0;pr.push(new T.Vector2(r0+(r1-r0)*u-k,z0+(z1-z0)*u))}const m=new T.Mesh(new T.LatheGeometry(pr,48).rotateX(Math.PI/2).scale(1,1,-1).scale(1,1,-1),mats.can||(mats.can=new T.MeshStandardMaterial({color:'#6d655c',roughness:.42,metalness:.85,side:T.DoubleSide})));const nv=m.geometry.attributes.position.count;m.geometry.setAttribute('aoV',new T.BufferAttribute(new Float32Array(nv).fill(1),1));m.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(nv*3).fill(1),3));m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;body.add(m)}
   // afterburners
-  const flames=[];R.noz.forEach(([x,y,z,r,sq],i)=>{const g=new T.Group();g.position.set(x,y,z);body.add(g);const f=new Plume(id,r*1.12,sq||1,i+1),gl=glow('#ff8a44',1);gl.position.z=r*2;g.add(f.g,gl);flames.push({g,f,gl,r,x,m:f.m})});
+  const flames=[];R.noz.forEach(([x,y,z,r,sq],i)=>{const g=new T.Group();g.position.set(x,y,z);body.add(g);const f=new Plume(id,r,sq||1,i+1,{core:R.core??2.1,cr:R.cr??.90,fl:R.fl}),gl=glow('#ff8a44',1);gl.position.z=r*2;g.add(f.g,gl);flames.push({g,f,gl,r,x,m:f.m})});
   // lights
   const L={nav:[glow('#ff2b22',.5),glow('#25ff6a',.5),glow('#ffffff',.4)],strobe:[glow('#ffffff',1.4),glow('#ff3b30',1.2)],land:glow('#fff3d6',1.3)};const B=new T.Box3();for(const m of body.children)if(m.isMesh)B.expandByObject(m);root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),tip=V(half,0,0);{let by=0,bz=0,c=0;geo.forEach((g,i)=>{const P=g.attributes.position;if(g.boundingBox.max.x>half-.12)for(let j=0;j<P.count;j++)if(P.getX(j)>half-.12){by+=P.getY(j);bz+=P.getZ(j);c++}});tip.set(half,by/(c||1),bz/(c||1)+oz)}
   L.nav[0].position.set(-tip.x,tip.y,tip.z);L.nav[1].position.set(tip.x,tip.y,tip.z);L.nav[2].position.set(0,.3,box.max.z-.1);L.strobe[0].position.set(0,1.6,0);L.strobe[1].position.set(0,-1.2,0);L.land.position.set(0,R.main[1]*.55,R.nose+oz-.3);root.add(...L.nav,...L.strobe,L.land);
   const h=-(R.main[1]+oy),phys={gear:{h,w:R.main[0]*(R.wg||1),m:R.m,n:R.nose+oz},tips:[[tip.x,tip.y,tip.z,'wing'],[-tip.x,tip.y,tip.z,'wing'],[0,(R.noz[0]?.[1]??0)-(R.noz[0]?.[3]??.4)*(R.noz[0]?.[4]??1)-.02,R.noz[0]?R.noz[0][2]+oz+.4:box.max.z-2.5,'tail'],[0,0,box.min.z+.6,'airframe'],[0,Math.max(-1.3,-h*.62),0,'belly'],[0,1.3,-2,'airframe']]};
-  Object.assign(root.userData,{id,phys,real:1,gearM:whl,glassM:can,pilotM:pil,innerM:inn,eye:V(R.eye[0],R.eye[1],R.eye[2]+oz),canopy:vis(can),pilot:vis(pil),inner:vis(inn),flames,gears:[],L,stores:[],len:box.max.z-box.min.z,wing:tip,noz:R.noz.map(q=>V(q[0],q[1],q[2]+oz)),oz});
+  Object.assign(root.userData,{id,phys,real:1,gearM:whl,glassM:can,pilotM:pil,innerM:inn,eye:V(R.eye[0],R.eye[1],R.eye[2]+oz),canopy:vis(can),pilot:vis(pil),inner:vis(inn),flames,gears:[],L,stores:[],len:box.max.z-box.min.z,wing:tip,noz:(R.noz.length?R.noz:R.hz||[]).map(q=>V(q[0],q[1],q[2]+oz)),oz});
   // drag parachute
   let para=null;if(HAS_CHUTE.includes(id)){para=new T.Group();const n=16,v=[],c=[],ln=[];for(let i=0;i<n;i++)for(let j=0;j<5;j++){const a=i/n*6.2832,b=(i+1)/n*6.2832,t0=.12+j*.26,t1=t0+.26,P=(a,t)=>[Math.cos(a)*Math.sin(t),Math.sin(a)*Math.sin(t),-Math.cos(t)*.75],q=[P(a,t0),P(b,t0),P(b,t1),P(a,t1)];if(j!==3)for(const k of[0,1,2,0,2,3]){v.push(...q[k]);c.push(...(i%2?[.86,.84,.78]:[.80,.30,.14]))}if(j===4)ln.push(...q[3],0,0,-3.4)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();para.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95})));const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(ln,3));para.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:'#cfcabd'})));para.visible=false;root.add(para)}
   const tm=new T.Matrix4(),q=new T.Quaternion(),ax=V();let lt=0;
   const upd=(s,force)=>{for(const a of A){const v=a.f(s);if(v===a.v&&!force){a.ch=false;continue}if(Math.abs(v-a.v)<1e-5){a.ch=false;continue}a.v=v;a.ch=true;if(a.r){q.setFromAxisAngle(a.ax,v*D);a.M.makeRotationFromQuaternion(q);ax.copy(a.c).applyQuaternion(q);a.M.setPosition(a.c.x-ax.x,a.c.y-ax.y,a.c.z-ax.z)}else a.M.makeTranslation(a.ax.x*v,a.ax.y*v,a.ax.z*v)}for(const g of nodes){const a=A[g.userData.a];if(a.ch||force){g.matrix.copy(a.M);g.matrixWorldNeedsUpdate=true}}};
   root.userData.update=s=>{const dt=clamp(s.t-lt,0,.1);lt=s.t;const gl=s.g??1;flex.value=clamp((gl-(s.sag??(s.gear>.9&&gl<1.2&&s.wow?1.9:0)))*(R.flex||.02),-1.6,2.6);
     if(R.tv){const run=n(s.thr)>.02,k=Math.min(1,dt*9+(dt?0:1)),lim=R.tv[1],w=sd=>run?clamp(-s.e-s.r*sd-s.a*sd*.35,-1,1)*lim*(s.tvc??1):10;live.tvL+=(w(-1)-live.tvL)*k;live.tvR+=(w(1)-live.tvR)*k}
-    upd(s);{const w=s.gear>.03;for(const m of whl)m.visible=w}const fk=s.ab>0?.55+.45*s.ab:0;
-    for(const f of flames){const on=fk>0;f.f.set(fk,s.t,lerp(.72,1.5,n(s.night)));f.gl.visible=on;f.gl.scale.setScalar(f.r*(6+fk*5));f.gl.material.opacity=fk*lerp(.05,.24,n(s.night));
+    live.louv+=((s.wow&&n(s.ias)<52?1:0)-live.louv)*(dt?Math.min(1,dt*2.4):1);upd(s);{const w=s.gear>.004||id==='a10';for(const m of whl)m.visible=w}const fk=s.ab>0&&!R.dry?.55+.45*s.ab:0;
+    for(const f of flames){f.f.set(fk,s.t,{thr:n(s.thr),night:n(s.night),alt:n(s.alt)});const v=f.f.fk*(1+f.f.flash);f.gl.visible=v>.01;f.gl.scale.setScalar(f.r*(6+v*5));f.gl.material.opacity=Math.min(.6,v*lerp(.08,.26,n(s.night)));
       if(R.tilt)f.g.rotation.x=n(s.stovl)*1.6;else if(id==='f22')f.g.rotation.x=n(s.thr)>.02?s.e*.35:0;else if(R.tv){const d=32*D,sd=Math.sign(f.x);ax.set(Math.cos(d),-sd*Math.sin(d),0);f.g.quaternion.setFromAxisAngle(ax,(sd>0?live.tvR:live.tvL)*D)}}
     if(para){const v=n(s.chute),k=v*(id==='b52'?4.2:id==='sr71'?3.6:2.3);para.visible=v>.02;para.scale.setScalar(Math.max(k,.01));para.position.set(Math.sin(s.t*7)*.12,.3+Math.sin(s.t*9)*.1,box.max.z+3.4*k)}
     const bl=s.t%1.3;L.nav.forEach(g=>g.visible=!!s.nav);L.strobe[0].visible=!!s.strobe&&(bl<.06||(bl>.16&&bl<.22));L.strobe[1].visible=!!s.strobe&&bl>.6&&bl<.72;L.land.visible=!!s.land&&s.gear>.5};

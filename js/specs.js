@@ -73,7 +73,7 @@ export const UPGRADES = [
   {id:'fuel',   name:'Fuel system',     per:'10% more fuel per level',             cost:[14000,26000,40000]},
   {id:'frame',  name:'G suit and spars',per:'Half a G more per level, later blackout', cost:[16000,30000,48000]},
   {id:'radar',  name:'Radar',           per:'40% more range per level',            cost:[12000,22000,36000]},
-  {id:'stores', name:'Weapon racks',    per:'2 more missiles and bombs per level', cost:[15000,28000,45000]},
+  {id:'stores', name:'Weapon crew',     per:'20% faster lock on, faster rearming and 10% more gun rounds per level', cost:[15000,28000,45000]},
 ];
 export const PAINTS = [
   {id:'std',     name:'Factory',    cost:0},

@@ -2,6 +2,7 @@
 import {Plume} from './plume.js';
 import * as T from 'three';
 import {makeGear,KIT} from './gearkit.js';
+import {HOOK,buildHook} from './hook.js';
 import {SHAPES} from './shapes.js';
 import {PAINTS} from './specs.js';
 const D=Math.PI/180, lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>x<a?a:x>b?b:x;
@@ -222,7 +223,7 @@ export function buildJet(id,{paint='std',call='',detail=1,stores=true}={}){
   if(KIT[id]&&detail)gears.push(...makeGear(root,id,gy,low,matM,g=>uvs(g,cg,S)));
   else if(G.out){for(const s of[1,-1]){leg(G.m[0]*.95*s,13.4,G.m[2],{n:2,top:-1.2});leg(G.m[0]*.95*s,28.4,G.m[2],{n:2,top:-1.2});leg(G.out[0]*s,G.out[1],.4,{n:1,top:.2})}}
   else{for(const s of[1,-1])leg(G.m[0]*s,G.m[1],G.m[2],{n:G.m[3]||1});leg(G.n[2]||0,G.n[0],G.n[1],{n:G.n[3]||(sh.hook?2:1),top:-.45})}
-  let hook=null;if(sh.hook){hook=new T.Group();hook.position.set(0,-.45,sh.hook-cg-1.2);hook.add(new T.Mesh(crease(prim(new T.CylinderGeometry(.04,.05,2.2,8),0,0,1.1,Math.PI/2)),mGear));root.add(hook)}
+  let hook=null,hkB=null,hk=null;if(HOOK[id]?.p&&detail){const h=HOOK[id],z=h.p[2]-cg;hkB=buildHook(root,[h.p[0],h.p[1],z],h.L,h.thin,h.inner);hk={p:[h.p[0],h.p[1],z],t:[h.p[0],h.p[1]-.12,z+h.L-.04],max:h.max}}else if(sh.hook){hook=new T.Group();hook.position.set(0,-.45,sh.hook-cg-1.2);hook.add(new T.Mesh(crease(prim(new T.CylinderGeometry(.04,.05,2.2,8),0,0,1.1,Math.PI/2)),mGear));root.add(hook)}
   // speed brakes and spoilers, each jet its own way
   const secs=sections(sh.body,6),topAt=q=>{for(const e of secs)if(e[0]>=q)return e[4]+e[2];return .5},botAt=q=>{for(const e of secs)if(e[0]>=q)return e[4]-e[3];return-.5};
   const panels=[];const flat=(w,h,l,x,y,z,rz=0)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.z=rz;const i=new T.Group();g.add(i);const gm=uvs(crease(prim(new T.BoxGeometry(w,h,l),0,0,l/2)),0,S);const pp=gm.attributes.uv.array;for(let k=0;k<pp.length;k+=2){pp[k]+=x/S;pp[k+1]-=(z+cg)/S}i.add(new T.Mesh(gm,matM));root.add(g);return i};
@@ -270,7 +271,7 @@ export function buildJet(id,{paint='std',call='',detail=1,stores=true}={}){
   const swingMax=sh.surf.find(s=>s.swing);
   const phys={gear:G.out?{h:-gy,w:G.m[0]*4,m:7.8,n:13.4-cg}:{h:-gy,w:G.m[0],m:G.m[1]-cg,n:G.n[0]-cg},
     tips:[[lp.x,lp.y,lp.z,'wing'],[-lp.x,lp.y,lp.z,'wing'],[0,tail[4]-.1,(sh.noz[0]?Math.max(tail[0]-.6,sh.noz[0].s+sh.noz[0].l):tail[0])-cg-.3,'tail'],[0,sh.body[0][4],-cg,'airframe'],[0,-Math.max(...sh.body.map(b=>b[3])),0,'belly'],[0,1.4,-cg*.4,'airframe']]};
-  Object.assign(root.userData,{id,phys,eye:V(0,sh.eye[1],sh.eye[0]-cg),mat,flames,gears,L,stores:st,len:Math.max(...sh.body.map(b=>b[0]),...sh.noz.map(n=>n.s+n.l)),wing:lp,noz:sh.noz.flatMap(n=>(n.x?[1,-1]:[1]).map(s=>V(n.x*s,n.y,n.s+n.l-cg)))});
+  Object.assign(root.userData,{id,phys,hook:hk,eye:V(0,sh.eye[1],sh.eye[0]-cg),mat,flames,gears,L,stores:st,len:Math.max(...sh.body.map(b=>b[0]),...sh.noz.map(n=>n.s+n.l)),wing:lp,noz:sh.noz.flatMap(n=>(n.x?[1,-1]:[1]).map(s=>V(n.x*s,n.y,n.s+n.l-cg)))});
   const Q=new T.Quaternion();
   // live pose. e pitch up, a roll right, r yaw right (all -1..1), flap, gear, brake, sweep, ab, thr, stovl, aoa, g, mach, bay, chute, spin
   const TV={su37:['diag',15],su30:['diag',15],su57:['diag',16],f22:['vert',20]}[id],deltas=['typhoon','rafale','tejas','j20'].includes(id),hasTail=sh.surf.some(w=>w.all==='elev');let lt=0,rollA=0;const ax=new T.Vector3();
@@ -287,8 +288,8 @@ export function buildJet(id,{paint='std',call='',detail=1,stores=true}={}){
       else if(k==='rud')a=s.r*24*D+(sh.fins.length&&sh.fins[0].x&&s.brake?q.side*s.brake*(BT==='surf'?22:9)*D:0);
       if(k==='swing')a=-q.side*q.deg*D*s.sweep;
       q.m.quaternion.setFromAxisAngle(q.axis,a);if(q.by!=null&&q.m.parent===root){const u=Math.abs(q.bx)/half;q.m.position.y=q.by+fx*u*u;if(fx&&k!=='rud'){ax.set(0,0,1);q.m.rotateOnWorldAxis?.(ax,Math.atan(2*fx*u/half)*Math.sign(q.bx))}}}
-    for(const g of gears){if(g.set){const i=g.nose?2:g.side<0?0:1,x=(s.legs?s.legs[i]:clamp(s.gear*1.14-(g.nose?0:g.side<0?.06:.13),0,1))*(1-.55*(s.leg?.[i]||0));g.set(x,s.comp?.[i]||0,(s.steer||0)*.9,(s.roll||0)*dt);continue}const k0=1-clamp(s.gear*1.14-(g.nose?0:g.side<0?.06:.13),0,1)*(1-.82*(s.leg?.[g.nose?2:g.side<0?0:1]||0)),k=k0+(k0*k0*(3-2*k0)-k0)*.65;g.g.rotation.x=(g.nose?1:-1)*k*1.62;g.g.visible=s.gear>.03;g.g.scale.setScalar(1-.55*Math.max(0,k-.5)*2);const cp=s.comp?(g.nose?s.comp[2]:g.side<0?s.comp[0]:s.comp[1])||0:0;g.g.position.y=g.y+cp*s.gear;if(g.nose)g.g.rotation.y=-(s.steer||0)*s.gear;if(g.spin)g.wg.rotation.x-=(s.roll||0)*dt/g.r}
-    if(hook){const h=s.hook===true?1:+s.hook||0;hook.rotation.x=.02+h*.60}
+    for(const g of gears){if(g.set){const i=g.nose?2:g.side<0?0:1,x=(s.legs?s.legs[i]:clamp(s.gear*1.14-(g.nose?0:g.side<0?.06:.13),0,1))*(1-.55*(s.leg?.[i]||0));g.set(x,s.comp?.[i]||0,(s.steer||0)*.9,(s.whl?s.whl[i]:s.roll||0)*dt);continue}const k0=1-clamp(s.gear*1.14-(g.nose?0:g.side<0?.06:.13),0,1)*(1-.82*(s.leg?.[g.nose?2:g.side<0?0:1]||0)),k=k0+(k0*k0*(3-2*k0)-k0)*.65;g.g.rotation.x=(g.nose?1:-1)*k*1.62;g.g.visible=s.gear>.03;g.g.scale.setScalar(1-.55*Math.max(0,k-.5)*2);const cp=s.comp?(g.nose?s.comp[2]:g.side<0?s.comp[0]:s.comp[1])||0:0;g.g.position.y=g.y+cp*s.gear;if(g.nose)g.g.rotation.y=-(s.steer||0)*s.gear;if(g.spin)g.wg.rotation.x-=(s.roll||0)*dt/g.r}
+    if(hkB)hkB.set(+s.hka||0);if(hook){const h=s.hook===true?1:+s.hook||0;hook.rotation.x=.02+h*.60}
     for(const p of panels){let v=p.k==='brake'?s.brake:Math.max(s.brake,clamp(s.a*p.side,0,1)*.7);p.i.rotation.x=p.a*v;if(p.well){p.well.visible=p.jk.visible=v>.01;const t=-p.a*v,zz=p.L*.55*Math.cos(t),yy=p.L*.55*Math.sin(t);p.jk.position.set(0,-.02,p.L*.22);p.jk.rotation.x=Math.atan2(zz-p.L*.22,yy+.02);p.jk.scale.y=Math.hypot(zz-p.L*.22,yy+.02)}if(p.h&&p.x){const u=Math.abs(p.x)/half;p.h.position.y=p.y0+fx*u*u}}
     for(const q of bay){const v=s.bay||0;if(q.i)q.i.rotation.z=q.u*v*1.45;else if(q.hole)q.hole.visible=v>.02;else q.m.visible=v>.05}
     for(const q of spikes)q.position.z=.66*clamp(((s.mach||0)-1.6)/1.6,0,1);for(const q of nods)q.rotation.x=clamp((s.mach>1?4:-4)-aoa/D*.45,-11,4)*D*-1;if(gunM&&s.gun)gunM.rotation.z+=dt*40;

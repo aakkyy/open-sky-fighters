@@ -21,7 +21,7 @@ export class Deck{
   trap(f,dt,hook,s){const g=s.g.position;
     // the hook point hangs behind and below the tail
     const hl=f.hookL||(f.hookL=[0,-f.gear.h+.02,Math.max(3.2,f.gear.m+3.4)]);v.set(hl[0],hl[1],hl[2]).applyQuaternion(f.quat).add(f.pos);const h={x:v.x-g.x,y:v.y,z:v.z-g.z},p=this.hp;this.hp=h;
-    if(f.trap){const w=s.wires[f.trap.w];w.h=w.h||new T.Vector3();w.h.set(h.x,DY+.16,h.z);w.last=w.h.clone();w.k=1;if(f.trap.done&&f.throttle<.25&&f.trap.done>1.2){f.trap=null;w.h=null;this.o.toast('Hook up. Taxi clear of the landing area.')}return}
+    if(f.trap&&f.trap.land)return;if(f.trap){const w=s.wires[f.trap.w];w.h=w.h||new T.Vector3();w.h.set(h.x,DY+.16,h.z);w.last=w.h.clone();w.k=1;if(f.trap.done&&f.throttle<.25&&f.trap.done>1.2){f.trap=null;w.h=null;this.o.toast('Hook up. Taxi clear of the landing area.')}return}
     if(!hook||!p||f.tas<22||Math.abs(h.x)>40)return;
     if(!(f.wow&&s.on(f.pos.x,f.pos.z))&&h.y>DY+.24)return;
     for(let i=0;i<4;i++){const[a,b]=WIRES[i],side=q=>(b[0]-a[0])*(q.z-a[1])-(b[1]-a[1])*(q.x-a[0]),d0=side(p),d1=side(h);if(d0*d1>0||d0===d1)continue;const k=d0/(d0-d1),x=p.x+(h.x-p.x)*k;if(x<a[0]+.6||x>b[0]-.6)continue;

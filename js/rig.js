@@ -1,6 +1,7 @@
 // Moving parts that the source models left out. The skin is cut along the real hinge lines, the cut edges are closed,
 // and each new piece gets its own hinge. Also corrects a few hinges that were wrong on one side.
 import * as T from 'three';
+import {HOOK} from './hook.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,n=x=>+x||0,lef=s=>clamp(n(s.aoa)*3+n(s.flap)*.6,0,1),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const nrm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
 // hinge from point a to point b; the axis always runs towards +x, so a positive angle puts a trailing edge down and a leading edge up
@@ -68,7 +69,11 @@ function sheets(js,geo){const by=new Map();js.prims.forEach((p,i)=>{if(p.gl||!js
   for(const l of by.values())for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){const A=geo[l[a]].attributes,B=geo[l[b]].attributes,cell=new Map(),k=(P,i)=>[P.getX(i),P.getY(i),P.getZ(i)].map(x=>Math.round(x*250)).join();for(let i=0;i<A.position.count;i++)cell.set(k(A.position,i),i);let m=0,op=0;for(let i=0;i<B.position.count;i++){const j=cell.get(k(B.position,i));if(j==null)continue;m++;if(A.normal.getX(j)*B.normal.getX(i)+A.normal.getY(j)*B.normal.getY(i)+A.normal.getZ(j)*B.normal.getZ(i)<-.5)op++}
       if(m<4||m<B.position.count*.5&&m<A.position.count*.5||op<m*.4)continue;const s=js.prims[l[b]].t?A:B;for(let i=0;i<s.position.count;i++)s.position.setXYZ(i,s.position.getX(i)+s.normal.getX(i)*.014,s.position.getY(i)+s.normal.getY(i)*.014,s.position.getZ(i)+s.normal.getZ(i)*.014);n++}
   if(n)js.log.push('sheets '+n)}
-export function rig(id,js,geo){const R=RIG[id];js.log=[];sheets(js,geo);if(!R)return;const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+// the tailhook: its hinge takes the angle straight from the hook physics, and the tip is measured so it can touch the deck
+function tail(id,js,geo){const h=HOOK[id];if(!h||h.an==null)return;const a=js.an[h.an],c=a[3];js.an[h.an]=['r',s=>+s.hka||0,[1,0,0],c];let z=-9e9,y=0,x=0;const L=js.prims.map((p,i)=>js.ch[p.c].includes(h.an)?geo[i].attributes.position:null).filter(Boolean);
+  if(h.stretch)for(const P of L)for(let i=0;i<P.count;i++){P.setZ(i,c[2]+(P.getZ(i)-c[2])*h.stretch);P.setY(i,c[1]+(P.getY(i)-c[1])*h.stretch)}
+  for(const P of L)for(let i=0;i<P.count;i++)z=Math.max(z,P.getZ(i));let n=0;y=9e9;for(const P of L)for(let i=0;i<P.count;i++)if(P.getZ(i)>z-.16){y=Math.min(y,P.getY(i));x+=P.getX(i);n++}js.hook={p:c.slice(),t:[x/(n||1),y,z-.05],max:h.max}}
+export function rig(id,js,geo){const R=RIG[id];js.log=[];sheets(js,geo);tail(id,js,geo);if(!R)return;const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
   for(const i in R.fn||{})js.an[i]=[js.an[i][0],R.fn[i].length>1?{wrap:js.an[i][1],f:R.fn[i]}:R.fn[i],js.an[i][2],js.an[i][3]];
   for(const i in R.key||{}){const w=x=>Array.isArray(x)?x.map(w):typeof x==='string'&&/spoiler/.test(x)?'surface-positions/'+R.key[i]:x;js.an[i]=[js.an[i][0],w(js.an[i][1]),js.an[i][2],js.an[i][3]]}
   // timing: doors first, then the legs. tb replaces a table, late makes a leg wait until the doors are clear, hs moves a hinge, up lifts a stowed leg clear of its door

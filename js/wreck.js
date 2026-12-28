@@ -39,7 +39,7 @@ class Body{
 }
 const SH=360;
 // pieces are drawn sharp on top of the finished world picture, so each pixel checks the world's depth to see if ground or a wall hides it
-const veil=(k,U)=>{if(!U)return k;const f=k.onBeforeCompile,ck=k.customProgramCacheKey;k.onBeforeCompile=(q,r)=>{f?.call(k,q,r);q.uniforms.tZw=U.tZ;q.uniforms.zpw=U.zp;q.fragmentShader='uniform highp sampler2D tZw;uniform vec4 zpw;\n'+q.fragmentShader.replace(/void main\(\)\s*\{/,'void main() {\nif(zpw.w>.5){float zq=texture2D(tZw,gl_FragCoord.xy*zpw.xy).r,vq=1./gl_FragCoord.w;if(vq>1./max(1e-6,(1.-zq)*zpw.z+3e-6)+.12+vq*.008)discard;}\n')};k.customProgramCacheKey=()=>(ck?ck.call(k):'')+'veil';return k};
+export const veil=(k,U)=>{if(!U)return k;const f=k.onBeforeCompile,ck=k.customProgramCacheKey;k.onBeforeCompile=(q,r)=>{f?.call(k,q,r);q.uniforms.tZw=U.tZ;q.uniforms.zpw=U.zp;q.fragmentShader='uniform highp sampler2D tZw;uniform vec4 zpw;\n'+q.fragmentShader.replace(/void main\(\)\s*\{/,'void main() {\nif(zpw.w>.5){float zq=texture2D(tZw,gl_FragCoord.xy*zpw.xy).r,vq=1./gl_FragCoord.w;if(vq>1./max(1e-6,(1.-zq)*zpw.z+3e-6)+.12+vq*.008)discard;}\n')};k.customProgramCacheKey=()=>(ck?ck.call(k):'')+'veil';return k};
 export class Wrecks{
   // o: {scene, fx, world, wet, snd, shake(k,pos), env, marks, light, low}
   constructor(o){Object.assign(this,o);this.root=new T.Group();this.scene.add(this.root);this.cast=new T.Group();this.ground?.add(this.cast);this.cm=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide});this.sets=[];this.fire=[];this.pool=[];this.t=0;this.jet=null;
@@ -175,7 +175,7 @@ export class Wrecks{
     // burning puddles and the smoke column that leans with the wind
     for(let i=this.pool.length;i--;){const f=this.pool[i];f.t+=dt;const k=clamp(f.t/.8,0,1)*clamp((f.T-f.t)/6,0,1);if(f.t>f.T){this.pool.splice(i,1);continue}const G=clamp(f.t/3,.35,1);
       // black smoke is dragged up by the heat: thin and quick over the flames, wide and slow higher up
-      f.e+=dt*(3.2+f.r*1.1)*k*lo;while(f.e>1){f.e--;d.set(f.p.x+R0(f.r,-f.r)*.6,f.p.y+f.r*R0(1.5,.7),f.p.z+R0(f.r,-f.r)*.6);fx.fire(d,e.set(R0(2.6,.8),R0(7,4),R0(1.4,-.4)),{life:R0(11,6)*G+1,s0:f.r*.8,s1:f.r*R0(5.4,3)*G,burn:R0(.09,.02),bright:.9,soot:R0(.05,.022),drag:.42,g:-R0(2.6,1.6),a:.5*k+.1})}
+      f.e+=dt*(3.2+f.r*1.1)*(f.d||1)*k*lo;while(f.e>1){f.e--;d.set(f.p.x+R0(f.r,-f.r)*.6,f.p.y+f.r*R0(1.5,.7),f.p.z+R0(f.r,-f.r)*.6);fx.fire(d,e.set(R0(2.6,.8),R0(7,4),R0(1.4,-.4)),{life:R0(11,6)*G+1,s0:f.r*(f.d?1.1:.8),s1:f.r*R0(5.4,3)*(f.d?Math.max(.8,G)*1.25:G),burn:R0(.09,.02),bright:.9,soot:R0(.05,.022),drag:.42,g:-R0(2.6,1.6)*(f.d?.55:1),a:(.5*k+.1)*(f.d?.72:1)})}
       f.l=(f.l||0)+dt*(9+f.r*5)*k*lo;while(f.l>1){f.l--;const w=Math.random()*6.283,q=Math.sqrt(Math.random()),h=1-q*.55;d.set(f.p.x+Math.cos(w)*q*f.r,f.p.y+.1,f.p.z+Math.sin(w)*q*f.r);fx.lick(d,e.set(R0(.5,.1),R0(3.2,1.2)*h,R0(.3,-.1)),{life:R0(1.05,.45),s0:f.r*R0(.85,.5)*h+.4,s1:f.r*R0(1.25,.8)*h+.5,bright:R0(1.25,.85),drag:.8,g:-2.2*h,a:.85*k})}
       if(k*f.r*2.2>L){L=k*f.r*2.2;lp=f.p}}
     if(this.light){this.light.intensity=lp?L*L*(1.2+.26*Math.sin(this.t*23)+.18*Math.sin(this.t*37.7)):0;if(lp)this.light.position.set(lp.x,lp.y+4+L*.3,lp.z);if(this.lamp){this.lamp.intensity=this.light.intensity*.8;this.lamp.position.copy(this.light.position)}}this.glow=lp?{p:lp,k:L}:null;

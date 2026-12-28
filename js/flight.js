@@ -256,7 +256,7 @@ export class Flight{
     else{this.airT+=dt;if(this.airT>3.5)this.lastTouch=0}
     this.two=this.wow&&str[2]<=0;this.wasWow=this.wow;
     // arresting gear: the engine under the deck pays out cable and takes about 95 metres to stop anything
-    if(this.trap){const t=this.trap,h=Math.hypot(this.vel.x,this.vel.z);t.v0=t.v0||h;if(!t.done&&h>1.4){t.s+=h*dt;const a=t.v0*t.v0/(2*90)*clamp(.18+t.s/11,0,1)*(1+.10*Math.sin(t.s*.9)*Math.exp(-t.s/18));v2.set(this.vel.x/h,0,this.vel.z/h);const push=Math.max(0,this.fwd.x*v2.x+this.fwd.z*v2.z)*this.thrust;fT.addScaledVector(v2,-(m*a+push));this.nx=-a/G;qd-=a*.42*s.m/this.I[1]}else{t.done=(t.done||0)+dt;this.vel.x*=.6;this.vel.z*=.6;fT.x=fT.z=0}}
+    if(this.trap){const t=this.trap,h=Math.hypot(this.vel.x,this.vel.z);t.v0=t.v0||h;if(!t.done&&h>1.4){t.s+=h*dt;const a=t.v0*t.v0/(2*(t.run||90))*clamp(.18+t.s/11*90/(t.run||90),0,1)*(1+.10*Math.sin(t.s*.9)*Math.exp(-t.s/18));v2.set(this.vel.x/h,0,this.vel.z/h);const push=Math.max(0,this.fwd.x*v2.x+this.fwd.z*v2.z)*this.thrust;fT.addScaledVector(v2,-(m*a+push));this.nx=-a/G;qd-=a*.42*s.m/this.I[1]}else{t.done=(t.done||0)+dt;this.vel.x*=.6;this.vel.z*=.6;fT.x=fT.z=0}}
     // catapult: a shuttle on 94 metres of track
     if(this.cat>0){const d=v2.set(Math.sin(this.catH),0,-Math.cos(this.catH)),al=this.vel.x*d.x+this.vel.z*d.z,a=this.catV*this.catV/(2*92);this.catS+=al*dt;const lx=this.vel.x-d.x*al,lz=this.vel.z-d.z*al;fT.addScaledVector(d,m*a*clamp(.55+this.catS/7,0,1));fT.x-=lx*m*8;fT.z-=lz*m*8;qd-=G*this.gear.m*.55*s.m/this.I[1];if(this.catS>92||al>this.catV*1.12){this.cat=0;this.catEnd=1}}
     // integrate

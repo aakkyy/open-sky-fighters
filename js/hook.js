@@ -30,7 +30,7 @@ export class Hook{
         // seams and paint lines knock the shoe up for a moment
         if(V0>14&&!f.trap&&Math.random()<dt*(3+V0*.06))this.w=-(.25+Math.random()*.75)*Math.min(1,V0/60)}}
     if(down&&this.touch&&V0>7){const p=this.at(this.a,f),hd=o.paved(p.x,p.z),n=Math.min(8,Math.ceil(V0*dt*5));for(let i=0;i<n;i++)hd?o.fx.add(V(p.x,p.y+.03,p.z).addScaledVector(f.vel,-Math.random()*dt),V((Math.random()-.5)*6,.6+Math.random()*3.4,(Math.random()-.5)*6).addScaledVector(f.vel,.35+Math.random()*.45),{life:.18+Math.random()*.5,s0:.10,s1:.025,c:[8,4.2,1.3],add:1,drag:1,g:9.8}):i<2&&o.fx.add(V(p.x,p.y+.1,p.z),V((Math.random()-.5)*4,1.5+Math.random()*2,(Math.random()-.5)*4).addScaledVector(f.vel,.15),{life:1.4,s0:.4,s1:4,c:[.42,.35,.26],a:.35});o.scrape(clamp(V0/70,.15,1)*(hd?1:.4))}
-    const q=this.a0+this.a;f.hookL=[h.t[0],h.p[1]-this.L*Math.sin(q),h.p[2]+this.L*Math.cos(q)];this.down=down&&(this.touch||this.a>max*.82);
+    const q=this.a0+this.a;f.hookL=[h.t[0],h.p[1]-this.L*Math.sin(q),h.p[2]+this.L*Math.cos(q)];this.tc=this.touch?.6:Math.max(0,(this.tc||0)-dt);this.down=down&&(this.tc>0||this.a>max*.82);
     // it shivers a little in the slipstream
     return(this.a+(this.a>.1?Math.sin(this.t*37)*.004*Math.min(1,f.tas/90):0))/D}
 }

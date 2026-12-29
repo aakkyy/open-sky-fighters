@@ -16,8 +16,8 @@ export const HYD={
 export class Hydraulics{
   constructor(s){this.s=s;this.d=HYD[s.id]||HYD.f16;this.reset()}
   // hot: engines were already running, so both systems are charged
-  reset(hot=true,gear=1){const p=hot?1:0;Object.assign(this,{P:[p,p],leg:[gear,gear,gear],lv:[0,0,0],wait:[0,0,0],cmd:gear,act:{e:hot?0:this.d.dr,a:0,r:0},sag:hot?0:1,ev:[],flow:0,fv:0,bv:0,leak:0,em:0,fresh:hot?1:0})}
-  set(gear){this.leg=[gear,gear,gear];this.lv=[0,0,0];this.cmd=gear}
+  reset(hot=true,gear=1){const p=hot?1:0;Object.assign(this,{stuck:[0,0,0],P:[p,p],leg:[gear,gear,gear],lv:[0,0,0],wait:[0,0,0],cmd:gear,act:{e:hot?0:this.d.dr,a:0,r:0},sag:hot?0:1,ev:[],flow:0,fv:0,bv:0,leak:0,em:0,fresh:hot?1:0})}
+  set(gear){this.leg=[0,1,2].map(i=>this.stuck[i]?0:gear);this.lv=[0,0,0];this.cmd=gear}
   get gear(){const l=this.leg;return(l[0]+l[1]+l[2])/3}
   get psi(){return[this.P[0]*this.d.p,this.P[1]*this.d.p]}
   get moving(){return this.lv.some(v=>Math.abs(v)>.004)}
@@ -32,7 +32,7 @@ export class Hydraulics{
     const want=c.gear?1:0,pu=P[1],ps=Math.sqrt(clamp(pu,0,1));let qg=0;
     if(want!==this.cmd){this.cmd=want;this.wait=want?[.30+.10*(n&1),.42,.12]:[.34,.46,.16]}
     const air=clamp(q/15000,0,2.2),nz=clamp(f.nG??1,-1,4);
-    for(let i=0;i<3;i++){const x=this.leg[i];if(this.wait[i]>0){this.wait[i]-=dt;continue}if(x===want&&!this.lv[i])continue;const dir=want?1:-1,ar=(i===2?d.a[1]:d.a[0])*air*.42,down=.22*nz+ar;
+    for(let i=0;i<3;i++){const x=this.leg[i];if(this.stuck[i]&&want)continue;if(this.wait[i]>0){this.wait[i]-=dt;continue}if(x===want&&!this.lv[i])continue;const dir=want?1:-1,ar=(i===2?d.a[1]:d.a[0])*air*.42,down=.22*nz+ar;
       // pushes: jack one way, weight and airflow the other. With no pressure the leg can still fall and blow into its lock
       const net=want?Math.max(pu*.95,.12)+down*.55:pu*1.12-Math.max(down,-.3)*.62,v0=1/((want?d.gd:d.gu)*.86),end=want?1-x:x,start=want?x:1-x,snub=(.22+.78*sm(0,.13,end))*(.35+.65*sm(0,.07,start+.012));
       const vt=net>.02?dir*v0*Math.min(1.35,Math.sqrt(net))*snub:0;this.lv[i]+=clamp(vt-this.lv[i],-dt*1.6*v0*4,dt*1.6*v0*4);let y=x+this.lv[i]*dt;

@@ -47,7 +47,7 @@ vec4 em(vec3 q){float z=q.z,r=length(q.xy),x=clamp(z/len,0.,1.),u=z/sp;u*=1.+u*.
   float n=floor(u),f=(fract(u)-.42)*sp;
   if(z>0.&&n<nd){float w=exp(-n*2.1/nd)*(.82+.36*n2),rr=length(q.xy)*(1.+n*.055);
     float wake=f>0.?exp(-f/(sp*.20)):exp(f/(sp*.035));float disc=wake*exp(-rr*rr/(.085+.05*exp(-abs(f)*6.)));
-    float cone=exp(-pow((rr-abs(f)*.62)/.075,2.))*smoothstep(sp*.56,.05,abs(f))*.34;
+    float cone=exp(-pow((rr-abs(f)*.62)/.075,2.))*(1.-smoothstep(.05,max(.06,sp*.56),abs(f)))*.34;
     c+=cD*w*(disc*8.5+cone*.9);a+=disc*w*.8;}
   return vec4(c*on,a*on);}
 void main(){vec3 d=normalize(p-o);vec3 a=(vec3(-2.,-2.,-.9)-o)/d,b=(vec3(2.,2.,len)-o)/d;vec3 mi=min(a,b),ma=max(a,b);float t0=length(p-o),t1=min(ma.x,min(ma.y,ma.z));if(t1<=t0)discard;
@@ -106,7 +106,7 @@ export class Vapour{
       float shell=smoothstep(0.,.022,d)*exp(-d*mix(9.,4.2,z)),in_=.10*smoothstep(0.,.3,d);
       float len=smoothstep(0.,.03,z)*pow(1.-smoothstep(.10,1.,z+(n-.5)*.42*z),1.25);
       // the wings make their own sheet
-      float w=exp(-abs(q.y+.02)*17.)*smoothstep(.95,.35,abs(q.x))*smoothstep(.12,.30,z)*smoothstep(.72,.36,z)*.75;
+      float w=exp(-abs(q.y+.02)*17.)*(1.-smoothstep(.35,.95,abs(q.x)))*smoothstep(.12,.30,z)*(1.-smoothstep(.36,.72,z))*.75;
       return (shell*1.25+in_+w)*len*(.10+1.75*n*n);}
     void main(){vec3 d=normalize((p-o)*dim)/dim;vec3 a=(vec3(-1.,-1.,0.)-o)/d,b=(vec3(1.,1.,1.)-o)/d,mi=min(a,b),ma=max(a,b);float t0=max(max(mi.x,max(mi.y,mi.z)),0.),t1=min(ma.x,min(ma.y,ma.z));if(t1<=t0)discard;
       // stop at the fuselage

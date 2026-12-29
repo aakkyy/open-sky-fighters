@@ -26,7 +26,7 @@ void main(){vec3 D=normalize(vD);
  vec3 c=al*(cSun*form*shd(vW)*1.12+cAmb*(1.02+.22*N.y));
  if(night>.02){float g=step(b.g,b.r*1.06+.004);float v=1.-smoothstep(.22,.5,abs(N.y));float px=length(fwidth(vW));
   if(v>.01&&g>.5){float u=abs(N.x)>abs(N.z)?vW.z:vW.x;vec2 q=vec2(u/3.1,vW.y/3.7),i=floor(q),f=fract(q);float h=hash(i+step(abs(N.z),abs(N.x))*57.);float w=step(.16,f.x)*step(f.x,.86)*step(.24,f.y)*step(f.y,.82)*step(.60,h);w=mix(w,.17,smoothstep(.7,2.6,px));c+=mix(vec3(1.,.70,.38),vec3(.78,.90,1.),step(.86,hash(i+3.7)))*w*v*night*(.35+.9*fract(h*37.));}
-  if(N.y>.6){vec2 q=vW.xz/38.,i=floor(q),f=fract(q)-.5;float h=hash(i);float grey=1.-smoothstep(.03,.16,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));float d=smoothstep(.5,.0,length(f+(vec2(h,fract(h*17.))-.5)*.5))*step(.35,h);c+=(al*2.2+.02)*vec3(1.,.63,.28)*mix(d,.28,smoothstep(8.,40.,px))*grey*night;}}
+  if(N.y>.6){vec2 q=vW.xz/38.,i=floor(q),f=fract(q)-.5;float h=hash(i);float grey=1.-smoothstep(.03,.16,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));float d=(1.-smoothstep(.0,.5,length(f+(vec2(h,fract(h*17.))-.5)*.5)))*step(.35,h);c+=(al*2.2+.02)*vec3(1.,.63,.28)*mix(d,.28,smoothstep(8.,40.,px))*grey*night;}}
  c=fogIt(c,D,vL,vW.y);gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

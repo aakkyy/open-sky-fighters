@@ -106,6 +106,25 @@ input[type=file]{width:100%;font-size:16px}
 @media(max-width:1080px){#fside{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#btake{grid-column:1/-1;min-height:52px}}
 @media(max-width:860px){#pg-flight{overflow:auto}#pg-flight .side{position:static;max-height:36vh}#fmain{position:static;display:block}#fmap{height:44vh}#fside{grid-template-columns:minmax(0,1fr);padding:14px 16px}}
 </style>
+<style>
+#pg-land{background:#040a18}#ui[data-p=land] #coins{display:none}
+#lmain{position:absolute;left:clamp(280px,25vw,360px);right:0;top:0;bottom:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#lmap{width:100%;height:100%;display:block}
+#lside{padding:16px 24px 20px;background:#050c1a;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto 200px;gap:14px 30px;align-items:end}
+#lside p{color:var(--soft);font-size:17px;margin-top:4px;max-width:70ch}#lside .facts dt{min-width:0}
+#lside .lb{display:grid;gap:5px;justify-items:start;padding-bottom:4px;white-space:nowrap}#lside .lb b{font-weight:500;font-variant-numeric:tabular-nums}
+#lgo{min-height:64px;font-size:26px}
+#lands .row{padding:0 10px 0 14px;gap:8px}#lands .row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lands h3{margin-top:10px}
+.stars{display:inline-flex;gap:3px;flex:none}.stars i{width:15px;height:15px;background:#a9c3e633;clip-path:polygon(50% 2%,63% 36%,98% 38%,70% 60%,80% 95%,50% 75%,20% 95%,30% 60%,2% 38%,37% 36%)}.stars i.f{background:#ffb066}.row[aria-pressed=true] .stars i{background:#0004}.row[aria-pressed=true] .stars i.f{background:#ffe2c2}
+#lmain.cu #lside{grid-template-columns:minmax(0,1fr) 180px;align-items:end}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 20px}.cgrid label{display:grid;color:#8aa0bb;font-size:15px;min-width:0}.cgrid label span{display:flex;justify-content:space-between;gap:8px}.cgrid output{color:var(--ink)}.cgrid select{min-height:32px;color:var(--ink);font-size:18px}.cgo{display:grid;gap:8px}
+#lres table{width:100%;border-collapse:collapse;font-size:18px}#lres th{text-align:left;font-weight:400;color:#8aa0bb;padding:3px 0 3px 14px}#lres td{padding:3px 10px;color:var(--ink);font-variant-numeric:tabular-nums}#lres td:last-child{text-align:right;padding-right:14px;color:var(--soft);white-space:nowrap}
+#lrs p{padding:0 14px 10px;color:var(--soft);font-size:17px}#lrs table{margin-bottom:12px}.lsc{display:flex;align-items:center;gap:14px;padding:0 14px 8px}.lsc b{font-size:54px;line-height:1;font-weight:500;font-variant-numeric:tabular-nums}.lsc .stars i{width:24px;height:24px}.lsc em{margin-left:auto;font-style:normal;font-size:16px;color:#7f95b0;text-align:right}.lsc em span{display:block;color:#f0b98f}
+#lres h2{padding-bottom:6px}#lres .pane{padding-bottom:5vh}#lres.dlg{background:linear-gradient(90deg,rgba(5,9,16,.62),rgba(5,9,16,.18) 45%,transparent 70%)}
+#scs{position:absolute;left:var(--gx,16px);top:52px;display:flex;align-items:center;gap:9px;font-size:17px;text-shadow:0 1px 3px #000c;pointer-events:none}#scs[hidden]{display:none}#sca{width:18px;height:18px;transition:transform .3s,opacity .3s}#scd{color:#c9d6e6}
+@media(max-width:1080px){#lside{grid-template-columns:minmax(0,1fr) auto}#lside #lgo{grid-column:1/-1;min-height:52px}#lmain.cu #lside{grid-template-columns:minmax(0,1fr)}.cgo{grid-template-columns:1fr 1fr}#lmain.cu #lgo{grid-column:auto}}
+@media(max-width:860px){#pg-land{overflow:auto}#pg-land .side{position:static;max-height:40vh}#lmain{position:static;display:block}#lmap{height:36vh}#lside{grid-template-columns:minmax(0,1fr);padding:14px 16px}}
+</style>
+<section class="page" id="pg-land" hidden><nav class="side" aria-label="Landings"><h2>Landings</h2><div id="lands" class="scr"></div><button class="row back" data-p="menu">Back<em>Esc</em></button></nav><div id="lmain"><canvas id="lmap" width="900" height="900" aria-label="Chart of the approach, from above and from the side"></canvas><div id="lside"></div></div></section>
 <section class="page" id="pg-flight" hidden><nav class="side" aria-label="Takeoff points"><h2>Take off from</h2><div id="places" class="scr"></div><button class="row back" data-p="menu">Back<em>Esc</em></button></nav><div id="fmain"><canvas id="fmap" width="900" height="900" aria-label="Map of takeoff places"></canvas><div id="fside"></div></div></section>
 
 <style>
@@ -145,10 +164,11 @@ body.pod #gl{filter:grayscale(1) brightness(.80) contrast(1.42)}
 #mapbox{position:absolute;inset:0;display:grid;grid-template-columns:clamp(280px,25vw,360px) minmax(0,1fr)}#mapbox .side{position:relative;width:auto}#mapc{width:100%;height:100%;filter:saturate(.8) brightness(.9)}
 @media(max-width:860px){#mapbox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}}
 </style>
-<div id="fly" hidden><div id="mini"><button id="bpause">Menu</button><button id="bcam">Cockpit</button><button id="bfly">Flyby</button><button id="bmap">Map</button><button id="beng">Engines off</button></div><div id="fcoin">0</div><div id="toasts"></div><div id="wpn" hidden></div><canvas id="mm" width="392" height="392" role="button" aria-label="Minimap, opens the map"></canvas><div id="g3a" hidden></div><div id="hint" hidden></div><div id="tip" hidden></div></div>
+<div id="fly" hidden><div id="scs" hidden><svg id="sca" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5v14M9 1.5 4.6 6.6M9 1.5l4.4 5.1" fill="none" stroke="#ffb98a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="scw"></span><span id="scd"></span></div><div id="mini"><button id="bpause">Menu</button><button id="bcam">Cockpit</button><button id="bfly">Flyby</button><button id="bmap">Map</button><button id="beng">Engines off</button></div><div id="fcoin">0</div><div id="toasts"></div><div id="wpn" hidden></div><canvas id="mm" width="392" height="392" role="button" aria-label="Minimap, opens the map"></canvas><div id="g3a" hidden></div><div id="hint" hidden></div><div id="tip" hidden></div></div>
 <div class="dlg" id="pause" hidden><div class="pane" role="dialog" aria-label="Paused"><h2>Paused</h2><button class="row on" id="bres">Resume</button><button class="row" id="bagain">Restart this flight</button><button class="row" id="bset2">Settings</button><hr><button class="row" id="bhang">Leave flight</button><hr><p class="note" id="landtip"></p></div></div>
 <div class="dlg" id="pset" hidden><div role="dialog" aria-label="Settings"><div id="setwrap2" class="setg"></div><button id="bset3" hidden></button></div></div>
 <div class="dlg" id="map" hidden><div id="mapbox" role="dialog" aria-label="Map"><div class="side"><h2>Map</h2><div id="mside" class="scr"></div><button class="row back" id="bmapx">Close<em>Esc</em></button></div><canvas id="mapc" width="900" height="900"></canvas></div></div>
+<div class="dlg" id="lres" hidden><div class="pane" role="dialog" aria-label="Landing result"><h2 id="lrt">Landed</h2><div id="lrs"></div><button class="row on" id="lra">Try again</button><button class="row" id="lrn">Next</button><button class="row" id="lrb">All landings</button></div></div>
 <div class="dlg" id="crash" hidden><div class="pane" role="dialog" aria-label="Flight over"><h2 id="crasht">Crashed</h2><button class="row on" id="bre2">Fly again</button><button class="row" id="bha2">Main menu</button><hr><p class="note" id="crashp"></p></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>

@@ -12,7 +12,10 @@ export const HYD={
  b1:{p:4000,gu:12,gd:10.5,fl:11,sr:1.7,a:[-.2,1],dr:-.4},b52:{p:3000,gu:10,gd:11,fl:20,sr:1.4,a:[0,0],dr:-.25},sr71:{p:3350,gu:13,gd:11,fl:4,sr:2,a:[0,1],dr:-.4},
  su37:{p:4000,gu:6,gd:5.6,fl:3.6,sr:3.2,a:[1,1],dr:-.55},su30:{p:4000,gu:6,gd:5.6,fl:3.6,sr:3,a:[1,1],dr:-.55},su57:{p:4000,gu:6,gd:5.6,fl:3.4,sr:3.4,a:[1,1],dr:-.45},
  mig29:{p:3000,gu:5.4,gd:5.2,fl:3.4,sr:3.2,a:[1,-1],dr:-.5},typhoon:{p:4000,gu:6,gd:5.6,fl:3,sr:3.6,a:[0,-1],dr:-.45},rafale:{p:5000,gu:6,gd:5.4,fl:3,sr:3.6,a:[1,1],dr:-.45},
- tejas:{p:4000,gu:6,gd:5.6,fl:3,sr:3.4,a:[0,1],dr:-.5},j20:{p:4000,gu:7,gd:6.4,fl:3.6,sr:3.2,a:[1,1],dr:-.45}};
+ tejas:{p:4000,gu:6,gd:5.6,fl:3,sr:3.4,a:[0,1],dr:-.5},j20:{p:4000,gu:7,gd:6.4,fl:3.6,sr:3.2,a:[1,1],dr:-.45},
+ mig31:{p:3000,gu:7.5,gd:7,fl:4.5,sr:2.6,a:[1,1],dr:-.5},conc:{p:4000,gu:12,gd:10,fl:4,sr:2.2,a:[.2,1],dr:-.4},x15:{p:3000,gu:3,gd:2.2,fl:5,sr:3.2,a:[-.4,1],dr:-.4},x43:{p:3000,gu:3,gd:3,fl:3,sr:4,a:[0,0],dr:0},
+ a388:{p:5000,gu:15,gd:15,fl:28,sr:1.5,a:[-.1,1],dr:-.25},b748:{p:3000,gu:14,gd:14,fl:26,sr:1.5,a:[-.1,1],dr:-.25},b77w:{p:3000,gu:14,gd:15,fl:24,sr:1.6,a:[0,1],dr:-.25},b788:{p:5000,gu:13,gd:14,fl:22,sr:1.7,a:[0,1],dr:-.25},
+ a359:{p:5000,gu:13,gd:14,fl:22,sr:1.7,a:[0,1],dr:-.25},a20n:{p:3000,gu:10,gd:11,fl:18,sr:2,a:[0,1],dr:-.3},b738:{p:3000,gu:10,gd:11,fl:20,sr:2,a:[0,1],dr:-.3}};
 export class Hydraulics{
   constructor(s){this.s=s;this.d=HYD[s.id]||HYD.f16;this.reset()}
   // hot: engines were already running, so both systems are charged

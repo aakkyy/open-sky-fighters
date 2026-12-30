@@ -116,7 +116,7 @@ const TF=SKY+SHD+`precision highp sampler2DArray;uniform sampler2D tN,tDet,tR,tC
   if(wt>0.){
     float sea=(1.-smoothstep(-.1,.9,vH));float dep=mix(min(wt*.03,22.),max(-vH,0.)*.4+min(wt*.022,30.),sea);float fl=1.-smoothstep(2000.,26000.,vL);
     vec2 fwd=vec2(.55,.28)*mix(.35,1.,sea);vec2 pr=vec2(p.y,-p.x),pq=vec2(p.x+p.y,p.y-p.x)*.5;float calm=(.45+.9*smoothstep(.30,.70,texture2D(tN,p/4096.+time*.0006).r))*mix(.42,1.,sea);
-    vec2 w=(texture2D(tN,p/1024.+time*.0021).rg+texture2D(tN,pr/512.+vec2(time*.009,time*.005)).gr*.9+flowTex(tN,pq/128.,fwd,.32).rg*(1.-.75*smoothstep(500.,2600.,vL))+flowTex(tN,p/32.,fwd,1.0).gr*.7*(1.-smoothstep(150.,900.,vL))+flowTex(tN,pr/8.,fwd,3.2).ga*.6*vnear);w-=vec2(.95+.5*(1.-.75*smoothstep(500.,2600.,vL))+.35*(1.-smoothstep(150.,900.,vL))+.3*vnear);w*=calm;
+    vec2 pa=vec2(p.x*.825+p.y*.565,p.y*.825-p.x*.565),pb=vec2(p.x*.940-p.y*.342,p.y*.940+p.x*.342);float fz=smoothstep(4500.,13000.,vL),fq=1.-.75*smoothstep(500.,2600.,vL)-.25*smoothstep(3000.,8000.,vL);vec2 w=(mix(texture2D(tN,pa/1327.+time*.0017).rg,texture2D(tN,pa/7310.+time*.0004).rg,fz)+mix(texture2D(tN,pb/573.+vec2(time*.008,time*.0045)).gr,texture2D(tN,pb/3190.+time*.0009).gr,fz)*.9+flowTex(tN,pq/128.,fwd,.32).rg*fq+flowTex(tN,p/32.,fwd,1.0).gr*.7*(1.-smoothstep(150.,900.,vL))+flowTex(tN,pr/8.,fwd,3.2).ga*.6*vnear);w-=vec2(.95+.5*fq+.35*(1.-smoothstep(150.,900.,vL))+.3*vnear);w*=calm*(1.-.9*smoothstep(9000.,30000.,vL));
     vec3 N=normalize(vec3(w.x*.34*(fl*.85+.15),1.,w.y*.34*(fl*.85+.15)));
     float F=.03+.97*pow(1.-max(dot(-D,N),0.),5.);F=min(F,.82);
     vec3 R=reflect(D,N);R.y=abs(R.y)+.02;vec3 rf=sky(normalize(R));if(rOn>.5&&vL<4500.){vec4 q=mR*vec4(vW,1.);vec4 rc=texture2D(tR,q.xy/q.w+N.xz*vec2(.10,.16)*clamp(60./vL+.25,.0,1.));rf=mix(rf,min(rc.rgb,vec3(12.)),clamp(rc.a,0.,1.)*(1.-smoothstep(2500.,4500.,vL)));}
@@ -124,7 +124,7 @@ const TF=SKY+SHD+`precision highp sampler2DArray;uniform sampler2D tN,tDet,tR,tC
     vec3 sh=mix(mix(vec3(.075,.085,.055),mix(vec3(.045,.090,.080),vec3(.05,.26,.28),trop),sea),deep,1.-exp(-dep*mix(.16,.09,trop)));sh=mix(mix(vec3(.13,.115,.075),mix(vec3(.17,.16,.115),vec3(.36,.36,.26),trop),sea),sh,1.-exp(-dep*.8));
     float ca=0.;if(dep<9.&&vL<2000.){vec2 cp=p+D.xz/max(-D.y,.15)*dep*.6;float c1=flowTex(tN,cp/16.,fwd,.9).b,c2=texture2D(tN,cp/16.+vec2(-time*.035,time*.026)).b;ca=pow(clamp(min(c1,c2)*1.55,0.,1.4),4.)*exp(-dep*.25)*smoothstep(.1,1.2,dep)*(1.-smoothstep(1100.,2000.,vL))*sea;sh*=1.+ca*2.4*sd;}
     sd*=sunSh(vW);vec3 lit=cSun*max(sun.y,0.)*.55*sd+cAmb*1.1;c=mix(sh*lit,rf,F);float crest=clamp((w.x+w.y)*1.4+.35,0.,1.);c+=vec3(.02,.30,.27)*cSun*pow(clamp(dot(D,normalize(vec3(sun.x,.12,sun.z)))*.5+.5,0.,1.),5.)*crest*(1.-F)*.30*sd*step(0.,sun.y)*sea;
-    float sp=pow(max(dot(normalize(R),sun),0.),mix(90.,420.,fl));c+=cSun*sp*sd*mix(1.6,5.,fl)*step(0.,sun.y);
+    float sp=pow(max(dot(normalize(R),sun),0.),mix(64.,420.,fl));c+=cSun*sp*sd*mix(.42,5.,fl*fl)*step(0.,sun.y);
     float foam=(1.-smoothstep(2.,26.,wt+n3.g*18.-9.))*smoothstep(.42,.62,n3.g+.18*sin(wt*.30-time*1.1))*step(1.5,lvl);foam+=smoothstep(.66,.80,texture2D(tN,p/256.+time*.004).g)*smoothstep(.48,.68,n2.r)*smoothstep(.50,.66,texture2D(tN,p/23.+time*.011).r*.55+texture2D(tN,p.yx/7.1-time*.02).g*.45)*.75*near;c=mix(c,vec3(.85)*lit,clamp(foam*sea,0.,.9));
   }else{
     vec3 b=texture2D(tC,uC).rgb;float mp=rect.w,hk=0.;

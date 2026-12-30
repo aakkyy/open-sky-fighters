@@ -30,7 +30,7 @@ export function merge(list){
   for(const g of list){p.set(g.attributes.position.array,o*3);q.set(g.attributes.normal.array,o*3);if(g.attributes.uv)u.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(q,3));g.setAttribute('uv',new T.BufferAttribute(u,2));return g;
 }
-export const HAS_CHUTE=['su37','su30','su57','mig29','typhoon','j20','tejas','sr71','b52','f117'];
+export const HAS_CHUTE=['mig31','su37','su30','su57','mig29','typhoon','j20','tejas','sr71','b52','f117'];
 export const prim=(g,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V(sx,sy,sz)));return g};
 const cat=(a,b,c,d,t)=>{const v=.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);return clamp(v,Math.min(b,c)-Math.abs(b-c)*.12,Math.max(b,c)+Math.abs(b-c)*.12)};
 

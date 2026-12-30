@@ -1,5 +1,6 @@
 // Landing scenarios: where the jet starts, the wind and weather, what is broken, and how the landing is scored.
 import * as T from 'three';
+import {vRef} from './flight.js';
 const D2=Math.PI/180,R2=180/Math.PI,KT=1.943844,clamp=(x,a,b)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},nf=x=>Math.round(x).toLocaleString('en-US');
 // Places to ditch. X, Z are map metres, hdg is the way to land there
 export const WATER={
@@ -27,6 +28,12 @@ export const SCEN=[
  {id:'hover',t:'Straight down',lv:'Medium',jet:'f35',site:'cvn72',kind:'hover',d:2600,vk:1.0,gs:1.6,wind:[0,8,8],load:16,flap:1,
   text:'The F-35B does not need wires. Slow down behind the ship, stop above the deck and set it down inside the box on the landing area.',
   tip:k=>`Press ${k('stovl')} for hover mode now. ${k('thrU')} and ${k('thrD')} set your forward speed, ${k('left')} and ${k('right')} slide sideways, ${k('up')} and ${k('down')} climb and sink.`},
+ {id:'county',t:'Orange County',lv:'Medium',jet:'b738',site:'johnwayne',d:7000,wind:[-15,8,12],turb:.12,hour:16.4,load:22,
+  text:'John Wayne Airport has 1,700 metres of runway and a full 737 behind you. Touch down on the marks and use everything you have to stop.',
+  tip:k=>`Aim at the big white blocks. Once the wheels are down pull the power off with ${k('thrD')} and hold ${k('wheel')}: the reversers open by themselves.`},
+ {id:'cliff',t:'Cliff edge',lv:'Hard',jet:'tejas',site:'telluride',d:6500,wind:[25,10,17],turb:.35,cover:.34,hour:11,load:40,
+  text:'Telluride sits on a ledge 9,000 feet up, with a drop at both ends and peaks all round. The air is thin and it bounces.',
+  tip:k=>`Do not come in low, the ground falls away before the runway starts. Drag chute is ${k('chute')}.`},
  {id:'cross',t:'Crosswind',lv:'Hard',jet:'typhoon',site:'jfk',d:6500,wind:[90,26,33],turb:.4,cover:.5,hour:16.4,
   text:'JFK with 26 knots straight from the right. The nose has to point into the wind on the way down, then come straight just before the wheels touch.',
   tip:k=>`Let the nose point into the wind. A few feet above the runway straighten it with ${k('yawL')} and keep the right wing a little low.`},
@@ -36,6 +43,12 @@ export const SCEN=[
  {id:'sr71',t:'Blackbird',lv:'Hard',jet:'sr71',site:'ksc',d:11000,vk:1.2,wind:[-25,7,9],load:18,hour:7,cover:.24,
   text:'The Blackbird lands fast, sits nose high and is hard to see out of. It ends its run on the runway built for the Space Shuttle.',
   tip:k=>`Hold about 190 knots down the slope. Drag chute is ${k('chute')} below 210 knots, then hold ${k('wheel')}.`},
+ {id:'conc',t:'Concorde',lv:'Hard',jet:'conc',site:'dulles',d:11000,vk:1.14,wind:[15,9,12],load:14,hour:16.4,
+  text:'No flaps, only a big delta wing that needs a high nose to fly slowly. The first Concorde flights to the United States landed right here at Washington Dulles in 1976.',
+  tip:k=>`Keep the nose about 10 degrees up and set your descent with power. A small pull just before the wheels touch, then ${k('wheel')}.`},
+ {id:'heavy',t:'Superjumbo',lv:'Hard',jet:'a388',site:'sfo',d:11000,wind:[70,22,30],turb:.3,cover:.5,hour:7,load:18,
+  text:'An A380 weighs more than ten loaded F-22s and answers slowly. San Francisco adds a gusty wind from the right.',
+  tip:k=>`Move the stick early and gently, then wait. Straighten the nose with ${k('yawL')} just above the runway.`},
  {id:'fog',t:'Fog',lv:'Hard',jet:'f22',site:'andrews',d:9000,fog:750,cover:.5,hour:7,wind:[0,3,3],
   text:'Joint Base Andrews with half a mile of visibility. You will not see the runway until the last few seconds, so fly the two needles.',
   tip:k=>`Keep both needles centred and trust them. The runway lights come out of the fog at about 200 feet.`},
@@ -54,8 +67,11 @@ export const SCEN=[
  {id:'night',t:'Night carrier',lv:'Very hard',jet:'f14',site:'cvn73',d:4600,hook:1,hour:23,cover:.5,wind:[8,20,27],turb:.45,
   text:'A black sea, gusts over the deck and a few rows of lights to aim at. Nobody gets used to this one.',
   tip:k=>`Fly the ball and the needles, not the dark. Small corrections. Full power with ${k('thrU')} if you miss the wires.`},
- {id:'hudson',t:'Hudson River',lv:'Very hard',jet:'b52',water:'hudson',d:7000,gs:6.4,vk:1.2,gear:0,load:8,cover:.24,hour:16.4,wind:[0,8,9],fail:{eng:[0,1]},
-  text:'All eight engines are out over New York and there is no runway in reach. The river is long, flat and right in front of you.',
+ {id:'x15',t:'Rocket glider',lv:'Very hard',jet:'x15',site:'edwards',d:15000,gs:15,fl:3000,vk:1.42,gear:0,flap:0,load:0,wind:[0,4,5],hour:11,
+  text:'The rocket is empty, so the X-15 is now a 7 tonne glider that drops like a brick. No second try, no wheels at the back, only skids.',
+  tip:k=>`Hold about 350 knots with the nose well down. Start raising it 1,000 feet up, then flaps ${k('flaps')} and skids ${k('gear')} late.`},
+ {id:'hudson',t:'Hudson River',lv:'Very hard',jet:'a20n',water:'hudson',d:7000,gs:6.4,vk:1.2,gear:0,load:8,cover:.24,hour:16.4,wind:[0,8,9],fail:{eng:[0,1]},
+  text:'Both engines are out over New York and there is no runway in reach. The river is long, flat and right in front of you.',
   tip:k=>`Wheels up, flaps down with ${k('flaps')}. Keep the wings dead level and touch the water slowly with the nose about ten degrees up.`}];
 export const CUST0={id:'custom',t:'Your own landing',jet:'f35',place:'miramar',rwy:0,nm:4,gsk:'on',off:0,hour:11,cover:.24,fog:0,wd:90,kt:10,gust:0,turb:0,load:40,arm:0,cfg:'ready',f_eng:'none',f_leg:'none',f_flap:0,f_brake:0,f_hud:0,f_tyre:0};
 export function fromCustom(c,water){const w=WATER[c.place],n=w?1:0,leg={none:null,nose:[2],left:[0],right:[1],all:[0,1,2]}[c.f_leg],eng={none:null,left:[0],right:[1],all:[0,1]}[c.f_eng],up=n||c.cfg==='clean'||c.f_leg==='all';const fail={};if(leg)fail.leg=leg;if(eng)fail.eng=eng;if(+c.f_flap)fail.flap=1;if(+c.f_brake)fail.brake=1;if(+c.f_hud)fail.hud=1;if(+c.f_tyre)fail.tyre=[1];
@@ -68,7 +84,7 @@ export function plan(d0,o){const d={...DEF,...d0,fail:{...d0.fail}},site=d.water
   else{hdg=(site.hdg+(d.rwy?180:0))%360;const a=hdg*D2,k=site.len/2-320;X=site.X-Math.sin(a)*k;Z=site.Z+Math.cos(a)*k;elev=site.elev;kind=d.fail.leg?.length>1?'belly':d.fail.brake?'cable':'runway';name+=site.rn?', runway '+site.rn[d.rwy?1:0]:''}
   if(d.hook<0)d.hook=kind==='trap'?1:0;const a=hdg*D2,fx=Math.sin(a),fz=-Math.cos(a),end=kind==='trap'?3.5:3;
   // height of the path above the aim point, s metres before it. Steep starts ease into the normal slope near the runway
-  const T3=Math.tan(end*D2),k=Math.min(1300,d.d*.3),path=kind==='hover'?s=>Math.max(0,26+s*Math.tan(d.gs*D2)):d.gs<=end+.2?s=>s*Math.tan(d.gs*D2)+(1-s/d.d)*0:s=>s<k?s*T3:k*T3+(s-k)*Math.tan(d.gs*D2);
+  const T3=Math.tan(end*D2),k=d.fl||Math.min(1300,d.d*.3),rb=k*.55,TG=Math.tan(d.gs*D2),path=kind==='hover'?s=>Math.max(0,26+s*Math.tan(d.gs*D2)):d.gs<=end+.2?s=>s*Math.tan(d.gs*D2)+(1-s/d.d)*0:s=>s<k-rb?s*T3:s<k+rb?s*T3+(TG-T3)*(s-k+rb)**2/(4*rb):s*T3+(TG-T3)*(s-k);
   return{d,s,site,kind,name,hdg,X,Z,elev,fx,fz,end,path,len:site.len||0,w:site.w||0,x0:X-fx*d.d-fz*d.off,z0:Z-fz*d.d+fx*d.off}}
 const lab=q=>q>=.92?'Perfect':q>=.72?'Good':q>=.45?'Fair':q>.05?'Poor':'Missed';
 export class LandRun{
@@ -80,7 +96,7 @@ export class LandRun{
     f.fuel=f.fuelMax*d.load/100;f.fuel=Math.max(f.fuel,250);const h=p.elev+p.path(d.d)+d.dh+f.gear.h;f.pos.set(p.x0-ORG.x,h,p.z0-ORG.z);
     sys.gear=!!d.gear||!!(F.leg&&F.leg.length<3&&d.gear);sys.flapI=F.flap?0:d.flap?2:0;f.flapPos=o.FL[sys.flapI];f.hy.stuck=[0,0,0];for(const i of F.leg||[])f.hy.stuck[i]=1;f.hy.set(sys.gear?1:0);sys.hook=!!d.hook;sys.brake=false;sys.park=false;f.dmg.tyre=[0,0,0];for(const i of F.tyre||[])f.dmg.tyre[i]=1;
     for(const i of F.eng||[]){sys.eng[i]=false;sys.rpm[i]=.18}if(F.eng&&(F.eng.length>1||s.n<2)){sys.eng[0]=sys.eng[1]=false;sys.rpm[0]=sys.rpm[1]=.18}
-    const W=f.mass*9.80665,rho=1.225*Math.exp(-h/9300),vr=Math.sqrt(2*W/(1.225*s.S*Math.min(s.clm*.62,1.15)))*(s.bomber?1.06:1.04);this.vr=vr;const V=vr*d.vk*Math.sqrt(1.225/rho)*(d.flap&&!F.flap?1:1.14);
+    const W=f.mass*9.80665,rho=1.225*Math.exp(-h/9300),vr=vRef(s,W)*(s.bomber?1.06:1.04);this.vr=vr;const V=vr*d.vk*Math.sqrt(1.225/rho)*(d.flap&&!F.flap?1:1.14);
     this.blow(f,0,1);const wx=f.wind.x,wz=f.wind.z,cr=wx*-p.fz+wz*p.fx,crab=Math.asin(clamp(-cr/V,-.6,.6)),gs=Math.atan2(p.path(d.d)-p.path(Math.max(0,d.d-400)),400),q=.5*rho*V*V,ks=1.5*s.clm/(s.aS*D2),al=clamp(W/(q*s.S)/ks-f.flapPos*(s.df||.38)/ks,-.05,.3);
     f.setHeading(p.hdg+crab*R2,(al-gs)*R2);f.derive();const hd=(p.hdg+crab*R2)*D2;f.vel.set(Math.sin(hd)*Math.cos(gs)*V+wx,-Math.sin(gs)*V,-Math.cos(hd)*Math.cos(gs)*V+wz);f.p=f.q=f.r=0;f.wow=f.wasWow=false;f.airT=9;f.stick={p:0,r:0,y:0};
     f.rpm=Math.max(...sys.rpm);const keep=[f.pos.clone(),f.vel.clone(),f.quat.clone()];f.step(1e-4,{pitch:0,roll:0,yaw:0,throttle:.2,engine:true,flap:f.flapPos,gear:sys.gear,limiter:true,batt:true,freeFuel:true},o.world,null);f.pos.copy(keep[0]);f.vel.copy(keep[1]);f.quat.copy(keep[2]);f.p=f.q=f.r=0;f.derive();

@@ -21,7 +21,9 @@ export const HUDS={def:B,
  f15:{...B,spd:'tape',bore:'W',col:'#62f57a'},f14:{...B,spd:'plain',bore:'W',lad:'dash',bank:'low',col:'#9dff7a',thin:1},a10:{...B,spd:'plain',lad:'dash',bore:'cross',bank:'low',col:'#86ff66',radalt:1},f117:{...B,spd:'box',bore:'T',lad:'dash',col:'#a6ff7c'},
  su37:{...B,spd:'plain',lad:'ru',unit:'ru',col:'#8dff58',ag:1},su30:{...B,spd:'box',lad:'us',unit:'ru',bore:'W',col:'#83ff7e',ag:1},su57:{...B,spd:'tape',lad:'ru',unit:'ru',bank:'top',col:'#7affa6'},mig29:{...B,spd:'plain',lad:'ru',unit:'ru',col:'#a2ff52',thin:1},
  typhoon:{...B,spd:'dial',bank:'top',lad:'taper',bore:'T',col:'#6bffa0'},rafale:{...B,spd:'plain',lad:'fr',bore:'plus',col:'#6dffc0',energy:1,big:1.12},tejas:{...B,spd:'tape',bore:'plus',col:'#93ff64',bank:'low'},j20:{...B,spd:'tape',unit:'ru',lad:'taper',bank:'top',bore:'W',col:'#6affd2'},
- b2:{...B,spd:'box',bank:'top',bore:'T',col:'#9fe8ff'},b1:{...B,spd:'tape',bank:'top',bore:'W',col:'#8dffa0'},b52:{...B,spd:'dial',bank:'top',lad:'dash',bore:'T',col:'#a8ffa0'},sr71:{...B,spd:'plain',bore:'T',lad:'dash',col:'#ffcf8a',tdi:1}};
+ b2:{...B,spd:'box',bank:'top',bore:'T',col:'#9fe8ff'},b1:{...B,spd:'tape',bank:'top',bore:'W',col:'#8dffa0'},b52:{...B,spd:'dial',bank:'top',lad:'dash',bore:'T',col:'#a8ffa0'},sr71:{...B,spd:'plain',bore:'T',lad:'dash',col:'#ffcf8a',tdi:1},
+ mig31:{...B,spd:'plain',lad:'ru',unit:'ru',bore:'W',col:'#8dff62',tdi:1},conc:{...B,spd:'dial',bank:'top',bore:'T',lad:'dash',col:'#a8ffb0',tdi:1},x15:{...B,spd:'plain',bore:'T',lad:'dash',col:'#ffd08a',tdi:1},x43:{...B,spd:'box',bore:'cross',col:'#9fe8ff',tdi:1}};
+for(const k of['a388','b748','b77w','a359','b788','a20n','b738'])HUDS[k]={...B,spd:'tape',bank:'top',bore:k[0]==='a'?'W':'plus',col:k[0]==='a'?'#7dffb0':'#8dff9a',radalt:1};
 export function drawHUD(c,W,H,o){
   const{cam,f,sys,mode,clip,wp,tgt,wep,time}=o,st=HUDS[f.s.id]||B,ru=st.unit==='ru'&&o.units!=='us',us=!ru;let col=o.col||st.col;c.save();
   if(clip){c.beginPath();clip.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip()}
@@ -89,7 +91,7 @@ export function drawHUD(c,W,H,o){
       if(tgt&&A.k==='gun'&&tgt.kind==='air'){const r=tgt.pos.clone().sub(f.pos);let t=r.length()/1000;t=r.length()/(1000*(1-.16*t));if(t<2.4&&t>0){r.addScaledVector(tgt.vel,t).addScaledVector(f.vel,-t);r.y+=4.9*t*t;const z=pr(r.normalize());if(z){arc(z[0],z[1],8*u);arc(z[0],z[1],1.6*u);txt('AIM HERE',z[0],z[1]+18*u,9)}}}}
     // what is still in the air
     if(A.air.length){let y=cy-(ext?120*u:4*ppd);const x=cx-(ext?Math.min(W*.24,232*u):4.9*pq);for(const l of A.air){txt(l.s+'  '+Math.max(0,l.t).toFixed(0)+' s',x,y,11,'left');y-=15*u}}}
-  const W1=[],bl=time%.5<.33;if(f.alpha*R2D>f.s.aS*.93&&!f.wow&&f.tas>15&&f.stovl<.3)W1.push('STALL');if(o.pull)W1.push('PULL UP');if(kt>f.s.vne||f.mach>f.s.M*1.005)W1.push('OVERSPEED');if(f.fuel<f.fuelMax*.08)W1.push(f.fuel<=0?'NO FUEL':'LOW FUEL');if(f.gearPos>.05&&kt>290&&!f.wow)W1.push('GEAR SPEED');if(sys.engOff)W1.push('ENGINE OUT');if(f.hoverLim&&f.stovl>.9&&!f.wow)W1.push('TOO HEAVY TO HOVER');if(W1.length&&bl)W1.slice(0,2).forEach((s,i)=>{c.save();if(ext)c.fillStyle='#ff5a3c';txt(s,cx,cy+(ext?118*u:4.4*ppd)+i*22*u,19,'center',1);c.restore()});
+  const W1=[],bl=time%.5<.33;if(f.alpha*R2D>f.s.aS*.93&&!f.wow&&f.tas>15&&f.stovl<.3)W1.push('STALL');if(o.pull)W1.push('PULL UP');if(kt>f.s.vne||f.mach>f.s.M*1.03)W1.push('OVERSPEED');if(f.fuel<f.fuelMax*.08)W1.push(f.fuel<=0?'NO FUEL':'LOW FUEL');if(f.gearPos>.05&&kt>290&&!f.wow)W1.push('GEAR SPEED');if(sys.engOff)W1.push('ENGINE OUT');if(f.hoverLim&&f.stovl>.9&&!f.wow)W1.push('TOO HEAVY TO HOVER');if(W1.length&&bl)W1.slice(0,2).forEach((s,i)=>{c.save();if(ext)c.fillStyle='#ff5a3c';txt(s,cx,cy+(ext?118*u:4.4*ppd)+i*22*u,19,'center',1);c.restore()});
   c.restore();
 }
 

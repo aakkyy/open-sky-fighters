@@ -1,6 +1,6 @@
 OPEN SKY FIGHTERS: credits for the aircraft models
 
-The 17 aircraft models, their liveries and their cockpits were made by the FlightGear community
+Twenty six of the aircraft models, their liveries and their cockpits were made by the FlightGear community
 (https://www.flightgear.org) and are free software under the GNU General Public License.
 They were converted for this game: meshes were re-indexed, contact shading was baked in,
 some textures were resized, and some parts (ladders, covers, ground equipment) were left out.
@@ -22,10 +22,29 @@ GPL version 2 (licences/GPL-2.0.txt)
   MiG-29  FlightGear MiG-29 authors                                                   github.com/FGMEMBERS/MiG-29
   Typhoon Algernon and FGUK                                                           github.com/FGMEMBERS/EF2000
 
+  737-800     Innis Cunningham, Michael Soitanen, Syd Adams, D-ECHO and others       github.com/FGMEMBERS/737-800YV
+  747-8       John Williams, Grupo FGBr, Gijs de Rooy                                 github.com/FGMEMBERS/747-8i
+  777-300ER   Syd Adams, Karla, Justin Smithies                                       github.com/FGMEMBERS/777
+  787-8       Omega95, Redneck, Joshua W, Nicky and the 787-8 team                     github.com/FGMEMBERS/787-8
+  A320neo     Ampere K. Hardraade, Skyop and others                                   github.com/FGMEMBERS/A320neo
+  A350-900    vezza, Sbyx, Jormappapa                                                 github.com/FGMEMBERS/A350XWB
+  A380-800    Ampere K. Hardraade, Innis Cunningham, F. Dalvi, Scott Hamilton         github.com/FGMEMBERS/A380
+  Concorde    FlightGear Concorde authors                                             github.com/FGMEMBERS/Concorde
+  MiG-31      Charles Ingels                                                          github.com/FGMEMBERS/mig31-foxhound
+
+Freeware
+  X-15        Designed by Mike Hill, Australia. FlightGear version with Jon S. Berndt and John Check
+              github.com/FGMEMBERS/X15. Mike Hill asks that the model stays free for everyone, and it does here.
+
 GPL version 3 or later (licences/GPL-3.0.txt)
   F-35B   Petar Jedvaj, Detlef Faber, F-GTUX, Stuart Cassie, Gary Brown               github.com/FGMEMBERS/F-35B
   Su-57   Petar Jedvaj, Ummon Karpe, StuartC, Vodoun da Vinci                          github.com/FGMEMBERS/T-50
   Su-27SK Yanes Bechir, FGUK team, Sidi Liang                                         github.com/yanes19/SU-27SK
+
+Built for this game: X-43A with its booster (from NASA drawings and photographs), Rafale, Tejas and J-20.
+
+The "Open Sky" airline and its three paint schemes are invented for this game. Names and marks of real airlines were
+painted over. The game has no connection with any airline or aircraft maker.
 
 Because of these licences, anyone who shares this game must keep this file and the two licence texts with it.
 Aircraft names and squadron insignia belong to their owners and are used here to describe the real aircraft.
@@ -50,13 +69,14 @@ THE CARRIERS
   Nimitz class ship, deck crew and deck equipment   FlightGear Nimitz and Truman carriers, GPL 2, github.com/robwor/fgdata
   All eight ships in the game share this one model with their own hull numbers and real names.
 
-PARKED AIRCRAFT
+PARKED AIRCRAFT AND AIRLINERS IN THE SKY
   Airliners, F/A-18, F-16, F-15 and E-2C in plain colours   FlightGear AI aircraft, GPL 2, github.com/robwor/fgdata
 
 SOUND
   Engine, gun, gear, cockpit and boom recordings come from the aircraft listed at the top, under the same licences.
   They were cut into seamless loops and evened out in volume. J-20, Rafale, Tejas, B-1, B-2, B-52, F-117 and MiG-29
   have no recordings of their own in those projects, so they use a related engine at a different pitch.
+  Airliner, Concorde, X-15 and MiG-31 engines come from the FlightGear aircraft listed at the top.
   Menu music is original and made live in the browser.
 
 COCKPITS

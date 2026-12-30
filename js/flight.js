@@ -6,11 +6,10 @@ import {water,HULL} from './water.js';
 export const G=9.80665, KT=1.943844, FT=3.28084, R2D=180/Math.PI, D2R=Math.PI/180;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t;
 export const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+// standard atmosphere in layers, good from the sea to the edge of space
+const LAY=[[0,288.15,-.0065,101325],[11000,216.65,0,22632.1],[20000,216.65,.001,5474.9],[32000,228.65,.0028,868.02],[47000,270.65,0,110.91],[51000,270.65,-.0028,66.939],[71000,214.65,-.002,3.9564],[86000,184.65,0,.3734]];
 export function air(h){
-  h=Math.max(-100,h);let t,p;
-  if(h<11000){t=288.15-.0065*h;p=101325*Math.pow(t/288.15,5.2559)}
-  else if(h<20000){t=216.65;p=22632*Math.exp(-(h-11000)/6341.6)}
-  else{t=216.65+.001*(h-20000);p=5474.9*Math.pow(216.65/t,34.163)}
+  h=Math.max(-100,h);let i=0;while(i<7&&h>=LAY[i+1][0])i++;const[h0,t0,k,p0]=LAY[i],t=t0+k*(h-h0),p=k?p0*Math.pow(t/t0,-.0341632/k):p0*Math.exp(-.0341632*(h-h0)/t0);
   return{t,p,rho:p/(287.05*t),a:Math.sqrt(401.87*t)};
 }
 export function machCL(M){return M<.9?1+.22*Math.pow(M/.9,4):M<1.15?1.22-.22*((M-.9)/.25):Math.max(.42,1/Math.pow(M/1.15,.75))}
@@ -21,27 +20,47 @@ export function liftCoef(s,a,flap){
   const plate=1.05*Math.sin(2*x), f=smooth(as,as*1.45,x);
   return sg*lerp(att,plate,f)+flap*(1-f)*(s.df||.38);
 }
-export function thrustOf(s,lever,h,M,q){         // lever 0..1.  Burner lives above .8
-  const A=air(h), sig=A.rho/1.225, lap=Math.pow(sig,h>11000?.82:.72)*(h>11000?1.13:1);
+// what the engine gives at this height and Mach, before any limits. lever 0..1, burner lives above .8
+function push(s,lever,h,M,q){
+  const A=air(h);
+  if(s.rocket)return{t:lever>.05?s.T[0]*1e3*(1-.12*A.p/101325)*lerp(.45,1,clamp((lever-.05)/.95,0,1)):0,ab:lever>.05?lerp(.55,1,lever):0};      // carries its own oxygen, so height does not matter
+  if(s.scram)return{t:s.T[0]*1e3*lever*smooth(4.5,6.2,M)*clamp(q/40000,0,1.3),ab:lever*smooth(4.8,6,M)};                                  // needs Mach 5 of ram air to light
+  const sig=A.rho/1.225,lap=Math.pow(sig,h>11000?.82:.72)*(h>11000?1.13:1),fan=s.fan?1-s.fan*Math.min(M,.92):1;
   const ab=s.T[1]&&lever>.8, dry=s.T[0]*1e3, wet=(s.T[1]||s.T[0])*1e3;
-  const dryK=lap*(1-.18*Math.min(M,1)+.22*M*M/(1+.35*M*M)), wetK=lap*(1+.28*Math.pow(M,1.5)/(1+.06*M*M));
+  const dryK=lap*fan*(1-.18*Math.min(M,1)+.22*M*M/(1+.35*M*M)), wetK=lap*(1+.28*Math.pow(M,1.5)/(1+.06*M*M));
   let t=s.T[1]?(ab?lerp(dry*dryK,wet*wetK,.25+.75*(lever-.8)/.2):dry*dryK*Math.pow(lever/.8,1.4)):dry*dryK*Math.pow(lever,1.4);
   if(s.M>3)t*=1+1.5*smooth(1.6,3,M);            // J58 bleed bypass, half ramjet at speed
-  t=Math.max(t,dry*.035*lap*(1-Math.min(M,.9)));
-  const qm=.6125*Math.pow(s.vne/KT,2);
-  t*=1-.95*smooth(.94,1.1,q/qm);               // intake and structure limit down low
-  t*=1-.9*smooth(s.M*1.01,s.M*1.08,M);
-  t*=1-smooth(s.ceil*1.05,s.ceil*1.35,h*FT)*.9;
-  return{t,ab:ab?(lever-.8)/.2:0};
+  if(s.kx)t*=1+s.kx*(s.M>1?clamp((M-.85)/(s.M*.72-.85),0,1):smooth(.6,s.M*.95,M));       // intake recovery at speed, matched to the published top speed
+  return{t:Math.max(t,dry*.035*lap*(1-Math.min(M,.9))),ab:ab?(lever-.8)/.2:0};
+}
+export function thrustOf(s,lever,h,M,q){
+  const o=push(s,lever,h,M,q);let t=o.t;
+  t*=1-.95*smooth(.94,1.1,q/(.6125*Math.pow(s.vne/KT,2)));   // intake and structure limit down low
+  t*=1-.98*smooth(s.M*.998,s.M*1.022,M);       // the intake or the skin temperature sets the top speed, and the engine control holds it there
+  if(!s.rocket&&!s.scram)t*=1-smooth(s.ceil*1.05,s.ceil*1.35,h*FT)*.9;
+  return{t,ab:o.ab};
 }
 function wave(s,M){const c=s.mc;return smooth(c,c+.2,M)*(M>c+.2?Math.pow((c+.2)/M,.45):1)}
-// solve wave drag so that level top speed matches the published figure
+const span=(s,M)=>s.swing?s.b*lerp(1,.6,smooth(.7,1.1,M)):s.b;
+// drag in steady level flight
+export function dragAt(s,h,M,m){const A=air(h),V=M*A.a,q=.5*A.rho*V*V,cl=m*G/(q*s.S),ar=Math.pow(span(s,M),2)/s.S;return q*s.S*(s.cd0+(s.cdw||0)*wave(s,M)+cl*cl/(Math.PI*ar*s.e)*(M>1?1+.5*(M-1):1))}
+export const heavy=s=>s.rocket?s.m+s.fuel*.2:s.m+s.fuel*.9+(s.noweapons?0:s.bomber?12000:2500);
+// approach speed: 1.3 times the stall with everything out
+export const vRef=(s,W)=>Math.sqrt(2*W/(1.225*s.S*(s.df>.5?(s.clm+s.df)/1.69:Math.min(s.clm*(s.liner?.75:.62),1.15))));
+export const topH=s=>s.hT||(s.M<.7?1500:s.M<1?9500:11500);
+// Solve the wave drag so that a full load of fuel and weapons still leaves thrust in hand at the published top speed
 export function calibrate(s){
-  const h=s.M>3?24000:s.M<.7?1500:s.M<1?9500:11500, A=air(h), V=s.M*A.a, q=.5*A.rho*V*V, m=s.m+s.fuel*.4;
-  const th=thrustOf(s,1,h,s.M*.995,q).t, cl=m*G/(q*s.S), ar=s.swing?Math.pow(s.b*.6,2)/s.S:s.b*s.b/s.S;
-  const cd=th/(q*s.S)-s.cd0-cl*cl/(Math.PI*ar*s.e)*(s.M>1?1+.5*(s.M-1):1);
-  s.cdw=clamp(cd/Math.max(.05,wave(s,s.M)),.004,.2);return s;
+  const h=topH(s),A=air(h),V=s.M*A.a,q=.5*A.rho*V*V,m=heavy(s),K=s.M>1?1.55:1.38;s.cdw=0;s.kx=0;
+  const w=Math.max(.05,wave(s,s.M)),D0=dragAt(s,h,s.M,m),lo=s.M>1?.009:.004,t=push(s,1,h,s.M,q).t;
+  let c=(t/K-D0)/(q*s.S*w);
+  if(c<lo&&!s.rocket&&!s.scram){s.kx=(D0+lo*q*s.S*w)*K/t-1;c=lo}
+  s.cdw=clamp(c,lo,s.rocket||s.scram?.02:.2);return s;
 }
+// top speed at every height, for the hangar and for the tips in flight
+const EN={};
+export function envelope(sp){if(EN[sp.id])return EN[sp.id];const s=calibrate({...sp}),m=s.m+s.fuel*.6,at=h=>{const A=air(h);let b=0;for(let M=.3;M<=s.M*1.02;M+=.01){const q=.5*A.rho*Math.pow(M*A.a,2);if(m*G/(q*s.S*machCL(M))>s.clm*.8)continue;if(thrustOf(s,1,h,M,q).t>=dragAt(s,h,M,m))b=M}return Math.min(b,s.M)};
+  if(s.rocket||s.scram)return EN[sp.id]={h:topH(s),from:topH(s),at:()=>s.M,low:0};const L=[];for(let h=0;h<=s.ceil/FT;h+=500)L.push([h,at(h)]);const top=Math.max(...L.map(x=>x[1]));const ok=L.filter(x=>x[1]>=top-.015);
+  return EN[sp.id]={h:s.M<1&&s.vne/KT/340<s.M*.95?Math.min(topH(s),ok[0][0]+400):clamp(topH(s),ok[0][0]+300,ok[ok.length-1][0]),from:ok[0][0],to:ok[ok.length-1][0],low:L[0][1],top,at:h=>{const i=clamp(h/500,0,L.length-1.001),j=i|0;return lerp(L[j][1],L[j+1][1],i-j)}}}
 const va=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),v3=new T.Vector3(),fT=new T.Vector3(),tq=new T.Vector3(),iq=new T.Quaternion(),dq=new T.Quaternion();
 const X=new T.Vector3(1,0,0);
 
@@ -70,13 +89,13 @@ export class Flight{
   // the main wheels are what the jet lands on, so the landing laws follow them and not a nose leg that is stuck
   get mains(){const l=this.hy.leg;return Math.max(l[0],l[1])}
   set gearPos(v){this.hy.set(v)}
-  reset(){(this.hy||(this.hy=new Hydraulics(this.s))).reset();this.wind.set(0,0,0);this.shake=[0,0,0];Object.assign(this,{swim:0,swimT:0,flood:0,dryT:null,hitA:0,hA:0,hX:0,hW:0,slap:null,drown:0,grip:1,gs:0,trk:0,throttle:0,rpm:.0,fuel:this.fuelMax,flapPos:0,brkPos:0,sweep:0,stovl:0,nG:1,qb:0,nx:0,str:[0,0,0],whl:[0,0,0],smk:[0,0,0],dmg:{tyre:[0,0,0],leg:[0,0,0]},scr:null,airT:9,two:0,ff:0,alpha:0,beta:0,mach:0,tas:0,ias:0,vs:0,agl:0,
+  reset(){(this.hy||(this.hy=new Hydraulics(this.s))).reset();this.wind.set(0,0,0);this.shake=[0,0,0];Object.assign(this,{swim:0,swimT:0,flood:0,dryT:null,hitA:0,rev:0,bst:this.s.boost?1:0,bfuel:this.s.boost?this.s.boost.fuel:0,burn:0,hA:0,hX:0,hW:0,slap:null,drown:0,grip:1,gs:0,trk:0,throttle:0,rpm:.0,fuel:this.fuelMax,flapPos:0,brkPos:0,sweep:0,stovl:0,nG:1,qb:0,nx:0,str:[0,0,0],whl:[0,0,0],smk:[0,0,0],dmg:{tyre:[0,0,0],leg:[0,0,0]},scr:null,airT:9,two:0,ff:0,alpha:0,beta:0,mach:0,tas:0,ias:0,vs:0,agl:0,
       pitch:0,bank:0,hdg:0,ab:0,wow:true,crash:null,stick:{p:0,r:0,y:0},trap:null,cat:0,catS:0,thrust:0,buffet:0,touch:null,drag:0,hoverV:0,surf:{e:0,a:0,r:0}});this.p=this.q=this.r=0;this.vk={}}
   setGear(g){Object.assign(this.gear,g);const a=this.gear;this.shN=clamp(a.m/(a.m-a.n),.06,.3)}
   // load on one strut at compression x, in units of its parked load
   oleo(x){const o=this.ol;if(x<=0)return 0;if(x<o.xt)return o.P0*x/o.xt;const k=1-(x-o.xt)/o.Lg;return Math.min(k>.02?o.P0*Math.pow(k,-1.3):9,5)}
   setHeading(deg,pitch=0){this.quat.setFromEuler(new T.Euler(pitch*D2R,-deg*D2R,0,'YXZ'))}
-  get mass(){return this.s.m+this.fuel+(this.load||0)}
+  get mass(){return this.s.m+this.fuel+(this.load||0)+(this.bst?this.s.boost.m+this.bfuel:0)}
   derive(){
     this.fwd.set(0,0,-1).applyQuaternion(this.quat);this.up.set(0,1,0).applyQuaternion(this.quat);this.right.set(1,0,0).applyQuaternion(this.quat);
     this.pitch=Math.asin(clamp(this.fwd.y,-1,1))*R2D;
@@ -103,28 +122,32 @@ export class Flight{
     if(run){const up=tgt>this.throttle,rate=(up?(this.throttle>=.8?.30:lerp(.13,.50,smooth(.02,.4,this.throttle))):.46)/(s.bomber?1.5:1);go('throttle',tgt,rate);go('rpm',1,.16)}
     else{go('throttle',0,.5);go('rpm',0,.07)}
     if(this.fuel<=0){this.throttle=0;go('rpm',V>120?.12:0,.1)}
-    const lit=this.rpm>.55&&this.fuel>0;
-    const th=lit?thrustOf(s,this.throttle,this.pos.y,M,qb):{t:0,ab:0};
-    let Fth=th.t*this.k.thr*smooth(.55,1,this.rpm)*(c.frac??1);this.ab=th.ab*(this.stovl>.1?0:1);
+    const lit=this.rpm>.55&&this.fuel>0,bo=this.bst?s.boost:null;
+    const th=lit&&!bo?thrustOf(s,this.throttle,this.pos.y,M,qb):{t:0,ab:0};
+    let Fth=th.t*(s.rocket?1+(this.k.thr-1)*.5:this.k.thr)*smooth(.55,1,this.rpm)*(c.frac??1);this.ab=th.ab*(this.stovl>.1?0:1);
+    // first stage: a solid rocket. Once lit it burns to the end, then lets go
+    if(bo){if(!this.burn&&this.throttle>.05&&run)this.burn=1;if(this.burn){const k=(1-.95*smooth(.94,1.1,qb/(.6125*Math.pow(s.vne/KT,2))))*(1-.9*smooth(s.M*.985,s.M*1.01,M))*smooth(0,.02,1-this.bfuel/bo.fuel+.004);Fth=bo.T*1e3*(1-.10*A.p/101325)*k;this.bfuel-=Fth/(bo.isp*G)*dt;this.ab=clamp(k*1.2,.15,1);if(this.bfuel<=0||M>s.M*.992){this.bst=0;this.bfuel=0;this.ev={k:'sep'}}}else Fth=0}
+    // thrust reversers: on the ground, brakes on, power off
+    if(s.rev)go('rev',this.wow&&V>28&&(c.wheel||c.brake)&&this.throttle<.25&&lit?1:0,.55);
     const dry=s.T[0]*1e3;
-    const ff=lit?(this.ab>0?dry*2.3e-5*Math.pow(A.rho/1.225,.7)+(Fth-dry*.4)*3.6e-5*(this.ab>.01):Fth*2.3e-5+dry*2.2e-6):0;
-    this.ff=Math.max(ff,lit?dry*2.2e-6:0);
+    const ff=lit?(s.rocket?Fth/(s.rocket*G):s.scram?(bo?0:this.throttle*.75):this.ab>0?dry*2.3e-5*Math.pow(A.rho/1.225,.7)+(Fth-dry*.4)*3.6e-5*(this.ab>.01):Fth*2.3e-5+dry*2.2e-6):0;
+    this.ff=s.rocket||s.scram?ff:Math.max(ff,lit?dry*2.2e-6:0);
     if(!c.freeFuel)this.fuel=Math.max(0,this.fuel-this.ff*dt-(c.dump?18*dt:0));
     const m=this.mass,W=m*G;
     // aerodynamics
-    const sw=this.sweep,Sw=s.S,ar=Math.pow(s.b*(s.swing?lerp(1,.6,sw):1),2)/Sw,mk=machCL(M)*(s.swing?lerp(1.06,.86,sw):1);
+    const sw=this.sweep,Sw=bo?bo.S:s.S,ar=Math.pow((bo?bo.b:s.b)*(s.swing?lerp(1,.6,sw):1),2)/Sw,mk=machCL(M)*(s.swing?lerp(1.06,.86,sw):1);
     this.agl=this.pos.y-env.h(this.pos.x,this.pos.z);
     const ge=1-.35*Math.exp(-Math.max(0,this.agl-2)/(s.b*.18));   // ground effect on induced drag
     const CL=liftCoef(s,alpha,this.flapPos)*mk*(1-.32*this.brkPos*(s.spoil?1:.12));
     const xa=Math.abs(alpha),fS=smooth(s.aS*D2R,s.aS*1.45*D2R,xa);
-    let CD=(s.cd0*(1+.35*this.stovl)+s.cdw*wave(s,M)*(s.swing?lerp(1.6,1,sw):1))*this.k.drag+CL*CL/(Math.PI*ar*s.e)*ge*(M>1?1+.5*(M-1):1)
+    let CD=((bo?bo.cd0:s.cd0)*(1+.35*this.stovl)+s.cdw*wave(s,M)*(s.swing?lerp(1.6,1,sw):1))*this.k.drag+CL*CL/(Math.PI*ar*s.e)*ge*(M>1?1+.5*(M-1):1)
       +.022*this.gearPos+.045*this.flapPos+.075*this.brkPos+1.7*Math.pow(Math.sin(xa),2)*fS+.25*beta*beta;
     if(c.chute>0)CD+=c.chute*(s.bomber?95:42)/Sw*.8;
     // speed brakes and gear are built for low q
     const L=qb*Sw*CL*(1+.11*Math.exp(-Math.max(0,this.agl-this.gear.h)/(s.b*.24))),Dg=qb*Sw*CD,Y=-qb*Sw*.75*beta;this.drag=Dg;this.lift=L;
     const ca=Math.cos(alpha),sa=Math.sin(alpha);
     fT.set(Y,L*ca,-L*sa);                                          // lift, side force (body)
-    fT.z-=Fth*(1-this.stovl);
+    fT.z-=Fth*(1-this.stovl)*(1-this.rev);if(this.rev>0)fT.z+=this.rev*.30*dry*this.rpm*smooth(18,45,V);
     fT.applyQuaternion(this.quat);
     if(V>.1)fT.addScaledVector(va,-Dg/V);
     fT.y-=W;
@@ -136,9 +159,9 @@ export class Flight{
     const cosg=this.up.y,VV=Math.max(V,35),lim=c.limiter!==false;
     const aMax=(lim?Math.min(s.aL-(this.flapPos>.1?4*this.flapPos:0),this.mains>.5?Math.max(12,s.aL*.55):99):(s.tvc?85:s.aS*1.35))*D2R;
     // with the wheels down the computers swap to gentle landing laws, so a tug on the stick flares the jet instead of launching it
-    const gd=smooth(.3,.9,this.mains),gHi=lerp(lim?this.gMax:this.gMax*1.25,Math.min(this.gMax,s.bomber?1.6:2.1),gd),gLo=lerp(this.gMin*(lim?1:1.2),.35,gd);
+    const gd=smooth(.3,.9,this.mains),gHi=lerp(bo?bo.g:lim?this.gMax:this.gMax*1.25,Math.min(this.gMax,s.bomber?1.6:2.1),gd),gLo=lerp(this.gMin*(lim?1:1.2),.35,gd);
     let n=cosg+(sp>0?sp*(gHi-cosg):-sp*(gLo-cosg));
-    if(ap&&ap.n!=null&&Math.abs(sp)<.05)n=clamp(ap.n,-.5,Math.min(gHi,s.bomber?1.8:3));
+    if(ap&&ap.n!=null&&Math.abs(sp)<.05)n=clamp(ap.n,s.rcs?-2.4:-.5,Math.min(gHi,s.bomber?1.8:3));
     if(ap&&ap.roll!=null&&Math.abs(sr)<.05)sr=ap.roll;
     // close to the runway with the wheels down and the power off, a relaxed stick lets the jet settle instead of holding it off
     if(!ap?.n&&Math.abs(sp)<.05&&this.mains>.9&&this.throttle<.35&&this.stovl<.1&&this.agl-this.gear.h<9)n=cosg+clamp((-1.0-(this.agl-this.gear.h)*.14-this.vel.y)*.16,-.16,.08);
@@ -152,15 +175,15 @@ export class Flight{
     aC=clamp(aC,-aMax*.6,aMax);
     const nAct=(L*ca+Fth*sa*(1-this.stovl))/W;const qC=G/VV*(nAct-cosg)*clamp(V/60,0,1)+(aC-alpha)*(2.6/big);
     const wowS=this.wow;
-    const qref=9000*(s.bomber?.8:1),eff=clamp(qb/qref,0,1.6);
+    const qref=9000*(s.bomber?.8:1),eff=clamp(qb/qref,0,1.6),thin=s.rcs?1-smooth(900,4200,qb):0;
     const tv=s.tvc?1.5*Fth/(s.T[1]*1e3):0;
     const stov=this.stovl;
-    let qA=(2.6/big)*eff+tv+2.2*stov,pA=(9/(big*big))*Math.min(1.2,eff*1.1)+tv*1.2+3*stov,rA=(1.3/big)*eff+tv*.6+1.6*stov;
+    let qA=(2.6/big)*eff+tv+2.2*stov,pA=(9/(big*big))*Math.min(1.2,eff*1.1)+tv*1.2+3*stov,rA=(1.3/big)*eff+tv*.6+1.6*stov;if(s.rcs){qA+=.5;pA+=.9;rA+=.4}
     {const au=.06+.94*this.hy.auth;qA*=au;pA*=au;rA*=au}                      // no pressure, no controls
     const stabQ=-(1.1/big)*eff*Math.sin(alpha)*(1+2.2*fS),stabR=(3.2/big)*eff*Math.sin(beta)*(1-.7*fS);
     let pC=sr*s.roll*D2R*clamp(qb/qref*.9+.12,0,1)*(1-.75*smooth(12*D2R,40*D2R,xa))*(M>1.2?.7:1);
     let rC=pC*sa+G/VV*this.right.y*-1*clamp(V/60,0,1)+(beta-(-sy*9*D2R))*(1.6/big);
-    let qD=qC;
+    let qD=qC;if(thin>0){qD=lerp(qD,sp*.20-alpha*.05*smooth(200,900,qb),thin);pC=lerp(pC,sr*.9,thin);rC=lerp(rC,sy*.16,thin)}
     if(stov>.4){                                                    // hover: pilot commands attitude
       const t=clamp((stov-.4)/.4,0,1)*(1-smooth(60,110,V));
       const ax=c.lift||{fwd:0,side:0};
@@ -238,7 +261,7 @@ export class Flight{
         const slip=vlg-whl[i],lim=grip*.85*N;let Fl=0;
         if(Math.abs(slip)>.5+av*.02){const F=clamp(slip*Fs*.5,-lim,lim);whl[i]+=clamp(F/(this.mass*(nose?.0016:.0042))*dt,-Math.abs(slip),Math.abs(slip));Fl-=F;this.smk[i]=hardG?Math.min(1,Math.abs(slip)/40)*Math.min(2,N/Fs):0}
         else whl[i]=vlg;
-        const mu=(hardG?.016:.075+.05*Math.min(1,N/Fs))+(dm.tyre[i]?.22:0)+(nose?0:(c.wheel?Math.min(.42,grip*.8):0)+(c.park?Math.min(.7,grip):0));
+        const mu=(hardG?.016:.075+.05*Math.min(1,N/Fs))+(dm.tyre[i]?.22:0)+(nose?0:s.skid?.22:(c.wheel?Math.min(.42,grip*.8):0)+(c.park?Math.min(.7,grip):0));
         Fl+=clamp(-vlg*Fs*6,-mu*N,mu*N);Fl=clamp(Fl,-grip*N,grip*N);
         const el=Math.sqrt(Math.max(.05,1-Math.pow(Fl/(grip*N+1),2))),Ft=clamp(-N*5.8*vlt/Math.max(av,4),-grip*.92*N*el,grip*.92*N*el);
         if(hardG&&av>12&&Math.abs(vlt)/av>.09)this.smk[i]=Math.max(this.smk[i],Math.min(1,(Math.abs(vlt)/av-.09)*5));
@@ -279,21 +302,40 @@ export class Flight{
 }
 
 export class Autopilot{
-  constructor(f){this.f=f;this.alt=this.hdg=this.spd=this.nav=null;this.i=0}
-  get on(){return this.alt!=null||this.hdg!=null||this.nav!=null}
-  off(){this.alt=this.hdg=this.nav=null}
+  constructor(f){this.f=f;this.alt=this.hdg=this.spd=this.nav=this.dash=null;this.i=0}
+  get on(){return this.alt!=null||this.hdg!=null||this.nav!=null||!!this.dash}
+  off(){this.alt=this.hdg=this.nav=this.dash=null}
+  // Speed run: full power, and the climb that real crews fly. Get high, push through the sound barrier level, then climb along
+  // the speed limit of the airframe until the height where the top speed was set.
+  run2(dt,c){
+    const f=this.f,s=f.s,d=this.dash,V=Math.max(f.tas,50),y=f.pos.y,qm=.6125*Math.pow(s.vne/KT,2),A=air(y),hB=d.h,big=s.bomber;let sg;
+    c.throttle=1;this.spd=null;d.t+=dt;
+    if(s.rocket||s.scram){
+      const up=(s.rocket?33:26)*D2R,left=hB-y,vs=left>0?Math.min(Math.sqrt(2*(s.boost?4:6.2)*left),left*.05):left*.05;sg=Math.min(up+clamp((f.qb/qm-.8)*1.5,0,.25),Math.asin(clamp(vs/V,-.30,.75)));if(d.t<1.5)sg=0;
+      if(s.rocket&&f.fuel<=0||f.bst===0&&s.boost&&f.fuel<=0)d.end=1}
+    else{
+      const hL=Math.min(hB,s.M>1?10700:hB),ex=(f.thrust-f.drag)/(f.mass*G);let Vt;
+      if(y<hL-150&&f.mach<Math.min(.97,s.M*.97)&&!d.hi)Vt=Math.min(Math.sqrt(2*qm*(s.M>1?.42:.62)/A.rho),A.a*Math.min(.90,s.M*.955));
+      else{d.hi=s.M>1?1:0;const M=f.mach;Vt=y>=hB-300||s.M<1?1e4:M<1.22||f.qb<.60*qm?1e4:Math.sqrt(2*.70*qm/A.rho)}
+      if(Vt>9e3)sg=Math.asin(clamp((clamp(Math.max(hL,Math.min(y,hB)),0,hB)-y)*.07/V,-.12,.12));
+      else sg=Math.asin(clamp(ex-clamp((Vt-V)*.10,-3,4)/G,-.10,big?.22:.80));
+      sg=Math.min(sg,Math.asin(clamp((hB-y)*.09/V,-.1,1)))}
+    const g0=Math.asin(clamp(f.vs/V,-1,1));this.sg=(this.sg??g0)+clamp(sg-(this.sg??g0),-.10*dt*(big?.5:1),.10*dt*(big?.5:1));
+    const n=(Math.cos(g0)+V*clamp((this.sg-g0)*.55,-Math.min(.09,24/V),Math.min(.09,24/V))/G)/Math.max(.5,Math.cos(f.bank*D2R));
+    if(!d.done&&f.mach>=s.M*.99){d.done=d.t}return clamp(n,s.rcs?-2.2:.1,big?1.7:3.2)}
   run(dt,c,wp,I){
     const f=this.f,out={n:null,roll:null},V=Math.max(f.tas,50),b=f.s.bomber;
-    const app=this.app=!!(this.nav&&I&&(I.on||this.fl)&&f.gearPos>.5&&!f.wow),W=f.mass*G,vRef=Math.sqrt(2*W/(1.225*f.s.S*Math.min(f.s.clm*.62,1.15)))*(b?1.06:1.04),h0=f.agl-f.gear.h;this.fl=app&&h0<(b?22:11);
-    if(app&&this.spd==null&&I.d<9000){this.spd=vRef;this.auto=1}if(app&&this.auto)this.spd=vRef;
+    const app=this.app=!!(this.nav&&I&&(I.on||this.fl)&&f.gearPos>.5&&!f.wow),W=f.mass*G,vR=vRef(f.s,W)*(b?1.06:1.04),h0=f.agl-f.gear.h;this.fl=app&&h0<(b?22:11);
+    if(app&&this.spd==null&&I.d<9000){this.spd=vR;this.auto=1}if(app&&this.auto)this.spd=vR;
     if(this.spd==null)this.on1=0;else{if(!this.on1){this.on1=1;this.i=c.throttle}const e=this.spd-f.ias,ac=(f.ias-(this.li??f.ias))/dt;this.li=f.ias;this.ac=(this.ac||0)+(ac-(this.ac||0))*Math.min(1,dt*3);this.i=clamp(this.i+clamp(e,-7,12)*dt*.02,b?.05:0,1);const max=f.s.T[1]?(e>25?1:.8):1;c.throttle=clamp(this.i+e*.05-this.ac*.05,0,max);if(app&&h0<(b?9:5)){this.i=0;c.throttle=0}}
-    let h=this.hdg;if(this.nav&&wp)h=(Math.atan2(wp.x-f.pos.x,-(wp.z-f.pos.z))*R2D+360)%360;
+    let h=this.dash?this.dash.hdg:this.hdg;if(this.nav&&wp)h=(Math.atan2(wp.x-f.pos.x,-(wp.z-f.pos.z))*R2D+360)%360;
     if(app)h=(I.hdg-(this.fl?clamp((I.cr||0)*.12,-4,4):clamp(I.loc*(I.d<2500?5:9),-35,35))+360)%360;
     let bankT=0;
     if(h!=null){let e=((h-(f.gs>30?f.trk:f.hdg)+540)%360)-180;bankT=clamp(e*1.6,b?-25:-42,b?25:42)}
     if(h!=null||this.alt!=null)out.roll=clamp((bankT-f.bank)*(b?.05:.022)-f.p*.12,-1,1);
     if(this.alt!=null){const e=this.alt-f.pos.y,vsT=clamp(e*.16,-V*.16,V*.16),gd=clamp((vsT-f.vs)*.5/ V,-.05,.05)*(b?1:1.8);
       out.n=(1+V*gd/G)/Math.max(.55,Math.cos(f.bank*D2R))}
+    if(this.dash&&!app)out.n=this.run2(dt,c);else this.sg=null;
     if(app){const er=I.d*Math.tan(I.gs/57.3),fl=b?16:I.ship?0:6.5,dn=Math.max(20,f.gs)*Math.tan((I.ship?3.5:3)/57.3);let vsT=h0<fl?-(b?.9+h0*.24:1.0+h0*.36):-dn-clamp(er*.22,-6,8);if(er<-60)vsT=Math.max(vsT,0);out.n=(1+V*clamp((vsT-f.vs)*(h0<fl?1.1:.75)/V,-.05,.06)*(b?1.3:2)/G)/Math.max(.55,Math.cos(f.bank*D2R))}
     // straighten the nose just before the wheels touch
     if(app&&f.wind.lengthSq()>4&&h0<(b?7:4.5))c.yaw=clamp((((I.hdg-f.hdg+540)%360)-180)*.11,-1,1);

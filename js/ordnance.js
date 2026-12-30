@@ -14,6 +14,8 @@ export const W={
  r74:{n:'R-74M2',s:'R-74',k:'ir',m:106,L:2.93,d:.17,a:165,b:6,g:50,kd:.9e-4,R:22,y:.6,off:75,tv:1},
  r77:{n:'R-77 Adder',s:'R-77',k:'rad',m:175,L:3.6,d:.2,a:140,b:7,g:35,kd:8e-5,R:55,y:.8},
  r27:{n:'R-27R Alamo',s:'R-27',k:'rad',m:253,L:4.08,d:.23,a:135,b:7,g:25,kd:9e-5,R:45,y:1},
+ r33:{n:'R-33 Amos',s:'R-33',k:'rad',m:490,L:4.15,d:.38,a:70,b:14,g:20,kd:5e-5,R:120,y:1.3},
+ r37:{n:'R-37M Axehead',s:'R-37M',k:'rad',m:510,L:4.06,d:.38,a:80,b:20,g:22,kd:3.6e-5,R:200,y:1.4},
  iris:{n:'IRIS-T',s:'IRIS-T',k:'ir',m:87,L:2.94,d:.127,a:170,b:5,g:55,kd:.9e-4,R:20,y:.55,off:85,tv:1},
  asraam:{n:'ASRAAM',s:'ASRAAM',k:'ir',m:88,L:2.9,d:.166,a:185,b:5,g:50,kd:.85e-4,R:24,y:.55,off:85},
  meteor:{n:'Meteor',s:'METEOR',k:'rad',m:190,L:3.65,d:.178,a:42,b:40,g:35,kd:4e-5,R:110,y:.85},
@@ -51,7 +53,7 @@ export const KIND={gun:'Cannon',ir:'Heat seeking missile',rad:'Radar missile',ag
 export const HOWTO={gun:'Put the target inside the circle. With a drone locked, a second circle shows where to aim.',ir:'Sees heat. Look or click at a drone, wait for the solid tone, fire.',rad:'Needs the radar and a locked drone. Works far beyond sight.',agm:'Mark a target or a point on the ground, then fire. It flies itself there.',lgb:'Follows your laser. Mark a point, drop, and move the mark while it falls.',gps:'Flies to the marked point through cloud and at night.',dumb:'The bomb line on the screen shows where it lands. Or mark a point and hold fire, it drops at the right moment.',hd:'Opens a brake behind it, so you can drop very low and get away.',rkt:'Aim with the circle and hold fire.',cruise:'Mark a point far away. It drops to low level and finds its own way.'};
 // guns: rounds a minute, muzzle speed, rounds on board, calibre
 const GUN=(n,s,rpm,v,cal,kd,dm)=>({k:'gun',n,s,rpm,v,cal,kd,dm});
-const G={m61:GUN('M61 Vulcan, 20 mm','M61 20 MM',6000,1030,20,4.6e-4,.10),gau22:GUN('GAU-22/A, 25 mm','GAU-22 25 MM',3300,1040,25,3.6e-4,.16),gau8:GUN('GAU-8/A Avenger, 30 mm','GAU-8 30 MM',3900,1010,30,2.5e-4,.26),gsh30:GUN('GSh-30-1, 30 mm','GSH 30 MM',1500,890,30,3.0e-4,.26),gsh23:GUN('GSh-23, 23 mm','GSH 23 MM',3400,715,23,4.8e-4,.13),bk27:GUN('BK-27, 27 mm','BK27 27 MM',1700,1100,27,3.2e-4,.2),nx:GUN('GIAT 30, 30 mm','GIAT 30 MM',2500,1025,30,3.0e-4,.26)};
+const G={m61:GUN('M61 Vulcan, 20 mm','M61 20 MM',6000,1030,20,4.6e-4,.10),gau22:GUN('GAU-22/A, 25 mm','GAU-22 25 MM',3300,1040,25,3.6e-4,.16),gau8:GUN('GAU-8/A Avenger, 30 mm','GAU-8 30 MM',3900,1010,30,2.5e-4,.26),gsh30:GUN('GSh-30-1, 30 mm','GSH 30 MM',1500,890,30,3.0e-4,.26),gsh6:GUN('GSh-6-23, 23 mm','GSH-6 23 MM',8000,715,23,4.6e-4,.14),gsh23:GUN('GSh-23, 23 mm','GSH 23 MM',3400,715,23,4.8e-4,.13),bk27:GUN('BK-27, 27 mm','BK27 27 MM',1700,1100,27,3.2e-4,.2),nx:GUN('GIAT 30, 30 mm','GIAT 30 MM',2500,1025,30,3.0e-4,.26)};
 for(const i in W)W[i].id=i;for(const i in G)G[i].id=i;
 export const WEP={...W,...G};
 // Stations, wingtip to centre. [name, x, z, options, choices]. A star is a multiple rack. x and z are metres in the aircraft model's own frame.
@@ -85,12 +87,14 @@ export const LOAD={
  mig29:{gun:['gsh30',150,[-1.05,.32,6.1]],st:[A('Outer wing',4.32,11.3,{rail:1,pyl:.22},'r73'),A('Middle wing',3.42,10.7,{rail:1,pyl:.24},'r73 fab250'),A('Inner wing',2.52,10.0,{pyl:.26},'r27 r77 fab500 s8')],pre:{air:['r73','r73','r27'],ground:['r73','fab250','s8'],bombs:['r73','fab250','fab500']},def:'air'},
  typhoon:{gun:['bk27',150,[1.12,-.12,6.4]],st:[A('Outer wing',4.95,11.6,{rail:1},'iris asraam'),A('Middle wing',4.05,11.0,{},'meteor pave4 brim*3 iris'),A('Inner wing',2.24,9.2,{},'pave4*2 brim*3 meteor'),A('Front body',.86,6.9,{semi:1},'meteor aim120'),A('Rear body',.98,11.3,{semi:1},'meteor aim120')],
   pre:{air:['iris','meteor','meteor','aim120','aim120'],ground:['asraam','brim*3','pave4*2','meteor','meteor']},def:'air'},
+ mig31:{gun:['gsh6',260,[1.55,.80,1.4]],st:[A('Outer wing',4.55,6.1,{rail:1,pyl:.22},'r73 r77'),A('Inner wing',3.05,5.2,{pyl:.30},'r37 r77 r73*2'),A('Front belly',.45,.6,{semi:1},'r33 r37'),A('Rear belly',.45,5.9,{semi:1},'r33 r37')],
+  pre:{air:['r73','r77','r33','r33'],heavy:['r77','r37','r37','r37']},def:'air'},
  rafale:{gun:['nx',125,[.98,-.18,5.9]],st:[A('Wingtips',5.16,10.75,{tip:1},'mica'),A('Outer wing',3.5,10.0,{pyl:.24},'mica micaem aasm'),A('Middle wing',2.4,9.2,{pyl:.28},'meteor aasm*3 gbu12 micaem'),A('Rear body',.80,11.9,{semi:1},'micaem')],
   pre:{air:['mica','mica','meteor','micaem'],ground:['mica','micaem','aasm*3','micaem']},def:'air'},
  tejas:{gun:['gsh23',220,[.42,-.52,4.7]],st:[A('Outer wing',3.45,9.9,{rail:1,pyl:.18},'asraam'),A('Middle wing',2.7,9.3,{pyl:.24},'derby gbu12 mk82'),A('Inner wing',1.8,8.5,{pyl:.26},'gbu12 mk82*2 derby gbu38')],pre:{air:['asraam','derby','derby'],ground:['asraam','derby','gbu12'],bombs:['asraam','mk82','mk82*2']},def:'air'},
  j20:{st:[A('Side bays',1.78,8.4,{bay:1,y:-.42,side:1},'pl10'),A('Main bay, outer',.86,9.9,{bay:1,y:-.52},'pl15'),A('Main bay, inner',.40,9.9,{bay:1,y:-.52},'pl15')],pre:{air:['pl10','pl15','pl15']},def:'air'},
 };
-export const PRE={air:'Air to air',ground:'Ground attack',stealth:'Stealth, bays only',strike:'Heavy strike',small:'Small bombs',classic:'1980s fit',heavy:'Six Phoenix',tank:'Precision',bombs:'Bomb truck',laser:'Laser bombs',gps:'Satellite bombs',jdam:'Guided 2,000 lb',free:'Free fall',cruise:'Cruise missiles',light:'500 lb bombs',rockets:'Rockets'};
+export const PRE={air:'Air to air',ground:'Ground attack',stealth:'Stealth, bays only',strike:'Heavy strike',small:'Small bombs',classic:'1980s fit',heavy:'Longest reach',tank:'Precision',bombs:'Bomb truck',laser:'Laser bombs',gps:'Satellite bombs',jdam:'Guided 2,000 lb',free:'Free fall',cruise:'Cruise missiles',light:'500 lb bombs',rockets:'Rockets'};
 export const parse=c=>{if(!c||c==='none')return null;const[i,n]=c.split('*');return W[i]?{w:W[i],n:+n||1}:null};
 export const loadOf=(id,o)=>{const L=LOAD[id];if(!L)return[];const s=o?.load;return L.st.map((t,i)=>{const c=s?.[i]??L.pre[L.def][i];return t.ch.includes(c)?c:L.pre[L.def][i]})};
 export const sides=t=>(t.x?2:1)*(t.two?2:1);
@@ -112,6 +116,8 @@ const S={
  aim9x:w=>missile(w.d,w.L,{c:C.gr,nl:.16,nose:'dome',seek:1,cn:[.15,.09,.20,.08,.10,C.st],tl:[.86,.16,.30,.18,.10],bands:[[.30,.04,C.ye],[.50,.04,C.br]]}),
  aim120:w=>missile(w.d,w.L,{c:C.lg,nl:.62,mid:[.50,.155,.42,.04,.36],tl:[.86,.155,.34,.15,.16],bands:[[.32,.05,C.ye],[.58,.05,C.br]]}),
  aim7:w=>missile(w.d,w.L,{c:C.wh,nl:.60,mid:[.40,.41,.44,.02,.40],tl:[.86,.31,.38,.02,.34],bands:[[.31,.05,C.ye],[.62,.05,C.br]]}),
+ r33:w=>missile(w.d,w.L,{c:C.wh,nl:1.0,mid:[.50,.30,1.10,.42,.60],tl:[.88,.26,.42,.26,.12],bands:[[.32,.05,C.dk],[.70,.05,C.dk]]}),
+ r37:w=>missile(w.d,w.L,{c:C.lg,nl:1.1,mid:[.48,.20,1.35,.34,.95],tl:[.88,.30,.44,.26,.16],bands:[[.34,.05,C.dk]]}),
  aim54:w=>missile(w.d,w.L,{c:C.wh,nl:.95,mid:[.46,.28,1.35,.30,1.02],tl:[.88,.28,.40,.22,.16],bands:[[.34,.06,C.ye],[.60,.06,C.br]]}),
  r73:w=>missile(w.d,w.L,{c:C.wh,nl:.24,nose:'dome',seek:1,cn:[.06,.10,.10,.05,.05],mid:[.14,.17,.24,.08,.16],tl:[.80,.17,.48,.32,.16],bands:[[.34,.04,C.dk]]}),
  r77:w=>[...missile(w.d,w.L,{c:C.wh,nl:.52,mid:[.40,.11,1.10,1.0,.10],bands:[[.32,.05,C.dk]]}),...grid(w.L-.28,w.d/2,C.st)],

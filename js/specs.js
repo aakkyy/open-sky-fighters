@@ -1,5 +1,7 @@
 // Aircraft data. Public figures, rounded. kg, m, newtons, Mach. Su 57 and J 20 numbers are estimates.
 // T = [dry thrust, afterburner thrust] in kN, all engines together (null = no afterburner)
+// Airliners: m is the empty weight plus passengers and bags. fan = how much thrust a high bypass engine loses with speed, df = lift from the flaps
+// hT = height in metres where the published top speed was reached. rocket and scram engines, boost = first stage. Sources are in licences/CREDITS.txt
 // aS = stall angle of attack, aL = flight computer limit, vne = low level speed limit in knots
 const D = {
   f35:  {name:'F-35B Lightning II', maker:'Lockheed Martin', from:'United States', role:'Stealth jump jet', year:2015, price:480000,
@@ -36,8 +38,8 @@ const D = {
     m:78600,fuel:126000,S:372,b:56.4,L:47.7,T:[398,null],n:8,M:.86,g:2,ceil:50000,clm:1.5,aS:15,aL:12,vne:390,roll:26,cd0:.0155,e:.82,mc:.74,crew:5,bomber:1,
     about:'Eight engines and the longest legs in the hangar. Everything happens slowly.'},
   sr71: {name:'SR-71A Blackbird', maker:'Lockheed', from:'United States', role:'Mach 3 reconnaissance', year:1966, price:630000,
-    m:30600,fuel:36300,S:167,b:16.9,L:32.7,T:[205,302],n:2,M:3.3,g:3.5,ceil:85000,clm:.95,aS:18,aL:14,vne:500,roll:60,cd0:.0115,e:.65,crew:2,noweapons:1,
-    about:'Climb past 70,000 feet and hold full burner. Nothing here is faster.'},
+    m:30600,fuel:36300,S:167,b:16.9,L:32.7,T:[205,302],n:2,M:3.3,hT:24000,g:3.5,ceil:85000,clm:.95,aS:18,aL:14,vne:500,roll:60,cd0:.0115,e:.65,crew:2,noweapons:1,
+    about:'Climb past 70,000 feet and hold full burner. Still the fastest jet ever flown by a crew.'},
   su37: {name:'Su-37 Flanker-F', maker:'Sukhoi', from:'Russia', role:'Supermanoeuvrable fighter', year:1996, price:570000,
     m:18500,fuel:9400,S:62,b:14.7,L:22.2,T:[167,284],n:2,M:2.35,g:9,ceil:59000,clm:1.95,aS:38,aL:32,vne:755,roll:270,cd0:.021,e:.72,tvc:1,crew:1,red:1,
     about:'Canards plus moving nozzles. Turn the AOA limiter off and try a cobra.'},
@@ -62,8 +64,42 @@ const D = {
   j20:  {name:'J-20 Mighty Dragon', maker:'Chengdu', from:'China', role:'Stealth fighter', year:2017, price:640000,
     m:17000,fuel:11300,S:73,b:13,L:21.2,T:[186,284],n:2,M:2,g:9,ceil:66000,clm:1.7,aS:38,aL:32,vne:755,roll:250,cd0:.0172,e:.68,crew:1,
     about:'Long body, big canards and long range. Best at speed rather than in a slow fight.'},
+  mig31:{name:'MiG-31 Foxhound', maker:'Mikoyan', from:'Russia', role:'Mach 2.8 interceptor', year:1981, price:540000,
+    m:21820,fuel:16350,S:61.6,b:13.46,L:22.7,T:[186,304],n:2,M:2.83,hT:17500,g:5,ceil:67600,clm:1.35,aS:26,aL:20,vne:810,roll:110,cd0:.023,e:.7,crew:2,red:1,
+    about:'Two crew, two huge engines and a radar that sees for miles. 3,000 km/h at 57,000 feet, 1,500 km/h down low.'},
+  conc: {name:'Concorde', maker:'BAC and Aerospatiale', from:'Britain and France', role:'Supersonic airliner', year:1976, price:650000,
+    m:89700,fuel:95680,S:358.25,b:25.6,L:61.7,T:[557,677],n:4,M:2.04,hT:16500,g:2.5,ceil:60000,clm:.96,aS:27,aL:20,vne:530,roll:45,cd0:.0105,e:.72,crew:3,bomber:1,noweapons:1,liner:1,rev:1,df:0,
+    about:'Twice the speed of sound with 100 passengers. No flaps: it lands nose high, held up by the swirl of air over the wing. Light the burners for takeoff and again at Mach 0.95.'},
+  a388: {name:'Airbus A380-800', maker:'Airbus', from:'Europe', role:'Double deck airliner', year:2007, price:600000,
+    m:340000,fuel:253900,S:845,b:79.8,L:72.7,T:[1244,null],n:4,M:.89,g:2.5,ceil:43000,clm:1.4,aS:16,aL:13,vne:340,roll:15,cd0:.0145,e:.86,mc:.835,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.44,df:1.25,
+    about:'The biggest passenger plane ever built. Two full decks, four engines, 575 tonnes. Everything takes time, so plan far ahead.'},
+  b748: {name:'Boeing 747-8', maker:'Boeing', from:'United States', role:'Jumbo jet', year:2012, price:560000,
+    m:253000,fuel:190000,S:554,b:68.4,L:76.3,T:[1184,null],n:4,M:.9,g:2.5,ceil:43100,clm:1.4,aS:16,aL:13,vne:365,roll:17,cd0:.0155,e:.84,mc:.85,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.42,df:1.3,
+    about:'The last and longest of the jumbo jets.'},
+  b77w: {name:'Boeing 777-300ER', maker:'Boeing', from:'United States', role:'Long range airliner', year:2004, price:480000,
+    m:207800,fuel:145500,S:436.8,b:64.8,L:73.9,T:[1026,null],n:2,M:.89,g:2.5,ceil:43100,clm:1.4,aS:16,aL:13,vne:330,roll:18,cd0:.0150,e:.84,mc:.84,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.44,df:1.3,
+    about:'Two GE90 engines, each as wide as a 737 cabin. Enormous thrust on just two of them.'},
+  a359: {name:'Airbus A350-900', maker:'Airbus', from:'Europe', role:'Long range airliner', year:2015, price:460000,
+    m:177400,fuel:110500,S:442,b:64.75,L:66.8,T:[750,null],n:2,M:.89,g:2.5,ceil:43100,clm:1.4,aS:16,aL:13,vne:340,roll:18,cd0:.0140,e:.86,mc:.84,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.44,df:1.25,side:1,
+    about:'Mostly carbon fibre, with a wing that bends and reshapes itself in flight.'},
+  b788: {name:'Boeing 787-8 Dreamliner', maker:'Boeing', from:'United States', role:'Long range airliner', year:2011, price:420000,
+    m:145000,fuel:101300,S:377,b:60.1,L:56.7,T:[600,null],n:2,M:.9,g:2.5,ceil:43100,clm:1.4,aS:16,aL:13,vne:350,roll:19,cd0:.0145,e:.86,mc:.845,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.44,df:1.25,
+    about:'Long, thin wings that curve up like a bow when they carry the load.'},
+  a20n: {name:'Airbus A320neo', maker:'Airbus', from:'Europe', role:'Short range airliner', year:2016, price:260000,
+    m:58300,fuel:21000,S:122.6,b:35.8,L:37.6,T:[241,null],n:2,M:.82,g:2.5,ceil:39800,clm:1.4,aS:16,aL:13,vne:350,roll:22,cd0:.0185,e:.82,mc:.765,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.44,df:1.35,side:1,
+    about:'The plane at nearly every gate. Light, easy and at home on short runways.'},
+  b738: {name:'Boeing 737-800', maker:'Boeing', from:'United States', role:'Short range airliner', year:1998, price:240000,
+    m:55400,fuel:20900,S:124.6,b:35.8,L:39.5,T:[243,null],n:2,M:.82,g:2.5,ceil:41000,clm:1.4,aS:16,aL:13,vne:340,roll:22,cd0:.0185,e:.82,mc:.765,crew:2,bomber:1,noweapons:1,liner:1,rev:1,fan:.42,df:1.3,
+    about:'The workhorse of airports everywhere. The best first airliner to learn on.'},
+  x15:  {name:'North American X-15', maker:'North American', from:'United States', role:'Rocket plane', year:1959, price:685000,
+    m:7900,fuel:16900,S:18.6,b:6.8,L:15.9,T:[254,null],n:1,M:6.7,hT:31100,g:7.3,ceil:354200,clm:1.0,aS:26,aL:21,vne:770,roll:140,cd0:.050,e:.5,crew:1,noweapons:1,rocket:276,rcs:1,skid:1,drop:1,df:.12,
+    about:'The fastest crewed aircraft ever: 4,520 mph in October 1967, and 354,200 feet high in 1963. You drop from under a B-52, burn for two to three minutes, then glide home and land on skids.'},
+  x43:  {name:'NASA X-43A', maker:'NASA and Micro Craft', from:'United States', role:'Hypersonic scramjet', year:2004, price:690000,
+    m:1270,fuel:75,S:3.36,b:1.52,L:3.76,T:[9,null],n:1,M:9.6,hT:33500,g:4,ceil:115000,clm:.8,aS:20,aL:14,vne:640,roll:120,cd0:.024,e:.5,crew:0,noweapons:1,scram:1,rcs:1,nogear:1,drop:1,df:0,
+    boost:{m:3400,fuel:12200,T:486,isp:290,S:13.4,b:6.7,cd0:.045,g:3.5},
+    about:'The fastest air breathing aircraft ever: Mach 9.6, about 7,000 mph, in November 2004. No pilot and no wheels. A booster takes it to speed, it flies on its own scramjet, and it ends in the Pacific.'},
 };
-for(const k of ['b52','b1','f14'])D[k].spoil=1;
+for(const k of ['b52','b1','f14','a388','b748','b77w','a359','b788','a20n','b738'])D[k].spoil=1;
 export const JETS = Object.entries(D).map(([id,d])=>({id,mc:.88,...d}));
 export const JET = Object.fromEntries(JETS.map(j=>[j.id,j]));
 

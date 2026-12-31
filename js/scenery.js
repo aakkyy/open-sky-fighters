@@ -3,6 +3,7 @@ import * as T from 'three';
 import {G,ORG,pack,gun,unfield,bmp,tex,mapHeight,mapClass,airNear} from './geo.js';
 import {U,LIT,SKY,SHD,BEND,bend,paveMat,lampMat,lamps,LITV,SITES,SITE,colored,mergeC,box,solidMat} from './world.js';
 import {crease,prim} from './models.js';
+import {neoOn} from './neosite.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),D2=Math.PI/180;
 const TAIL='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const SHU=()=>({shM:U.shM,shX:U.shX,shOn:U.shOn,tDet:U.tDet});
@@ -125,14 +126,14 @@ export class Scenery{
   async open(){[this.ship]=await Promise.all([loadShip(this),loadFleet().catch(e=>console.warn('fleet',e.message))]);if(fleet?.e2){const e=new T.Group();for(const[g,m]of fleet.e2.p){const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;e.add(o)}e.position.set(27,DY,60);e.rotation.y=2.75;this.ship.g.add(e);this.ship.e2=e}this.scene.add(this.ship.g);this.near({x:0,z:0});return this.ship}
   near(cam){let b=null,bd=1e18;for(const s of SITES)if(s.kind==='ship'){const d=(s.x-cam.x)**2+(s.z-cam.z)**2;if(d<bd){bd=d;b=s}}SITE.ship=b;if(this.ship){if(this.ship.site!==b)this.ship.put(b);this.ship.g.visible=bd<70000**2;b.obj=this.ship.g}}
   want(cam,agl){const X=cam.x+ORG.x,Z=cam.z+ORG.z;const go=(id,M,f)=>{if(M.has(id)||this.busy.has(id+f.name))return;this.busy.add(id+f.name);f.call(this,id).catch(e=>console.warn('scenery',id,e.message)).finally(()=>this.busy.delete(id+f.name))};
-    if(this.busy.size<3)for(const a of G.ix.air){const d=Math.hypot(a.x-X,a.z-Z);if(d<42000)go(a.id,this.air,this.addAir);else if(d>75000&&this.air.has(a.id)){const q=this.air.get(a.id);this.scene.remove(q.g);q.dispose();this.air.delete(a.id)}}
+    if(this.busy.size<3)for(const a of G.ix.air){if(a.neo)continue;const d=Math.hypot(a.x-X,a.z-Z);if(d<42000)go(a.id,this.air,this.addAir);else if(d>75000&&this.air.has(a.id)){const q=this.air.get(a.id);this.scene.remove(q.g);q.dispose();this.air.delete(a.id)}}
     for(const r of G.ix.rg){const d=Math.hypot(Math.max(r.x0-X,X-r.x1,0),Math.max(r.z0-Z,Z-r.z1,0));if(d<12000){if(r.b)go(r.id,this.city,this.addCity);if(r.o)go(r.id,this.lm,this.addLm)}else if(d>60000){for(const M of[this.city,this.lm]){const q=M.get(r.id);if(q){this.scene.remove(q.g);q.dispose();M.delete(r.id)}}}}}
   async addAir(id){const a=G.ix.air.find(q=>q.id===id),p=await pack('a_'+id),b=unfield(p.meta,await gun(p.raw('b'))),q=new Airport(a,p,b,this);this.air.set(id,q);this.scene.add(q.g)}
   async addCity(id){const p=await pack('b_'+id),b=await gun(p.raw('b')),q=new City(id,p,b);this.city.set(id,q);this.scene.add(q.g);q.key=new Map(q.cells.map(c=>[c.i+','+c.j,c.n]));this.world.sub.city=(X,Z)=>{const k=Math.floor(X/1024)+','+Math.floor(Z/1024);for(const c of this.city.values())if((c.key?.get(k)||0)>14)return true;return false};this.world.sub.clear()}
   async addLm(id){const q=await landmarks(id);q.seat();this.lm.set(id,q);this.scene.add(q.g)}
   rebase(){for(const a of this.air.values())a.seat();for(const c of this.city.values())c.rebase();for(const l of this.lm.values())l.seat();if(this.ship?.site)this.ship.g.position.set(this.ship.site.x,0,this.ship.site.z)}
   onDeck(x,z){return!!this.ship&&this.ship.site&&this.ship.on(x,z)}
-  paved(x,z){if(this.onDeck(x,z))return true;const X=x+ORG.x,Z=z+ORG.z;for(const a of this.air.values())if(a.on(X-a.a.x,Z-a.a.z))return true;const c=mapClass(X,Z);return c===24||c===25||c===18}
+  paved(x,z){if(this.onDeck(x,z)||neoOn(x,z))return true;const X=x+ORG.x,Z=z+ORG.z;for(const a of this.air.values())if(a.on(X-a.a.x,Z-a.a.z))return true;const c=mapClass(X,Z);return c===24||c===25||c===18}
   solid(p){if(this.ship&&this.ship.hit(p.x,p.y,p.z))return'You hit the ship.';if(this.live)return null;if(p.y>1100)return null;const X=p.x+ORG.x,Z=p.z+ORG.z;for(const a of this.air.values())if(a.hit(X-a.a.x,p.y,Z-a.a.z))return'You hit a parked aircraft.';for(const c of this.city.values())if(c.hit(X,p.y,Z))return'You flew into a building.';for(const l of this.lm.values())for(const o of l.O){const d=o.userData;if(d.b||d.r>75||d.h<14)continue;if(Math.abs(X-d.X)<d.r*.7&&Math.abs(Z-d.Z)<d.r*.7&&p.y<o.position.y+d.h*.96)return'You flew into '+(d.h>60?'a skyscraper.':'a building.')}return null}
   update(cam,px,agl,ms){this.lampMat.uniforms.px.value=px;for(const M of[this.city,this.lm])for(const q of M.values())q.g.visible=!this.live;const t=performance.now(),dt=clamp((t-(this.lt||t))/1000,0,.1);this.lt=t;this.tk=(this.tk||0)+1;if(this.tk%30===1){this.near(cam);this.want(cam,agl)}
     if(this.gv!==G.ver){this.gv=G.ver;for(const l of this.lm.values())l.seat()}for(const a of this.air.values()){a.live=this.live;a.update(cam)}if(!this.live)for(const c of this.city.values())c.update(cam,ms>20?ms*.5:1.5);

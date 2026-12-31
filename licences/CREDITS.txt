@@ -42,6 +42,7 @@ GPL version 3 or later (licences/GPL-3.0.txt)
   Su-27SK Yanes Bechir, FGUK team, Sidi Liang                                         github.com/yanes19/SU-27SK
 
 Built for this game: X-43A with its booster (from NASA drawings and photographs), Rafale, Tejas and J-20.
+Invented for this game: the X-00 Zenith with its Nadir drones and weapons, Lumen Station and Vesper Base. Original designs, no outside models.
 
 The "Open Sky" airline and its three paint schemes are invented for this game. Names and marks of real airlines were
 painted over. The game has no connection with any airline or aircraft maker.

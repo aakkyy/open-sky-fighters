@@ -4,6 +4,9 @@
 // hT = height in metres where the published top speed was reached. rocket and scram engines, boost = first stage. Sources are in licences/CREDITS.txt
 // aS = stall angle of attack, aL = flight computer limit, vne = low level speed limit in knots
 const D = {
+  srp:  {name:'X-00 Zenith', maker:'Open Sky Works', from:'this game', role:'Shape shifting hypersonic fighter', year:3000, price:694000,
+    m:23000,fuel:1000,nuke:1,rev:1,S:74,b:18.5,L:26,T:[320,720],n:2,M:15,hT:20000,g:12,ceil:360000,clm:1.8,aS:42,aL:34,vne:12000,roll:300,cd0:.012,e:.8,tvc:1,hook:0,stovl:1,swing:1,arc:1,crew:1,side:1,
+    about:'It takes off on wide feathered wings and folds itself into a dart as it speeds up. Mach 15 at any height, a reactor that never runs out, a hover that stops it at any speed, an energy shield, a railgun, lasers, two Nadir drones and no windows at all. Invented for this game.'},
   f35:  {name:'F-35B Lightning II', maker:'Lockheed Martin', from:'United States', role:'Stealth jump jet', year:2015, price:480000,
     m:14700,fuel:6125,S:42.7,b:10.7,L:15.6,T:[120,182],n:1,M:1.6,g:7,ceil:50000,clm:1.75,aS:36,aL:32,vne:630,roll:220,cd0:.021,e:.72,hook:0,stovl:1,crew:1,
     about:'Hovers and lands straight down. Pull the STOVL lever below 250 knots.'},

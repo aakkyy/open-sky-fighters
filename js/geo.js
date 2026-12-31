@@ -2,6 +2,7 @@
 // Positions on the map are metres on a Mercator grid that is true to scale at 37.5 north. The game itself runs near a floating
 // origin (ORG) so distances stay precise: game position = map position - ORG.
 import * as T from 'three';
+import {NAIR} from './neosite.js';
 export const R0=5060063.0,D2=Math.PI/180;const mer=a=>Math.log(Math.tan(Math.PI/4+a*D2/2)),M0=mer(37.5);
 export const ll2w=(la,lo)=>[R0*(lo+96)*D2,-R0*(mer(la)-M0)],w2ll=(x,z)=>[(2*Math.atan(Math.exp(M0-z/R0))-Math.PI/2)/D2,x/R0/D2-96];
 export const ORG={x:0,z:0},T2=65536,T1=T2*8;
@@ -24,7 +25,7 @@ export const G={ix:null,base:null,l1:new Map(),l2:new Map(),hi:null,ver:0,q:4096
 const key=(i,j)=>i+','+j;let has1=new Set(),has2=new Set();
 export async function openMap(){G.ix=await(await fetch(url('index.json'))).json();has1=new Set(G.ix.l1.map(t=>key(...t)));has2=new Set(G.ix.l2.map(t=>key(...t)));
   const p=await pack('base'),m=p.meta,w=m.nx*64+1,h=m.nz*64+1;G.base={x0:m.x0,z0:m.z0,W:m.nx*m.s,H:m.nz*m.s,d:m.s/64,w,h,dem:await dem(p.raw('dem'),w,h),im:await bmp(p.raw('col')),wim:await bmp(p.raw('wat'))};G.base.tex=tex(G.base.im);G.base.wat=tex(G.base.wim,false);
-  for(const a of G.ix.air){const k=key(Math.floor(a.x/T2),Math.floor(a.z/T2));for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=key(Math.floor(a.x/T2)+i,Math.floor(a.z/T2)+j);(AIR.get(q)||AIR.set(q,[]).get(q)).push(a)}}}
+  G.ix.air.push(...NAIR);for(const a of G.ix.air){const k=key(Math.floor(a.x/T2),Math.floor(a.z/T2));for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=key(Math.floor(a.x/T2)+i,Math.floor(a.z/T2)+j);(AIR.get(q)||AIR.set(q,[]).get(q)).push(a)}}}
 const AIR=new Map(),busy=new Set();
 async function load(l,i,j){const k=key(i,j),M=l===2?G.l2:G.l1,id=l+k;if(M.has(k)||busy.has(id))return M.get(k);busy.add(id);
   try{const p=l===2?await pack('t_'+i+'_'+j):await rowTile(i,j),S=l===2?T2:T1,n=l===2?1025:513,cn=l===2?2048:1024,q=l===2?G.q:1024;

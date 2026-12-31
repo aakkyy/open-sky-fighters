@@ -13,6 +13,7 @@ export const HYD={
  su37:{p:4000,gu:6,gd:5.6,fl:3.6,sr:3.2,a:[1,1],dr:-.55},su30:{p:4000,gu:6,gd:5.6,fl:3.6,sr:3,a:[1,1],dr:-.55},su57:{p:4000,gu:6,gd:5.6,fl:3.4,sr:3.4,a:[1,1],dr:-.45},
  mig29:{p:3000,gu:5.4,gd:5.2,fl:3.4,sr:3.2,a:[1,-1],dr:-.5},typhoon:{p:4000,gu:6,gd:5.6,fl:3,sr:3.6,a:[0,-1],dr:-.45},rafale:{p:5000,gu:6,gd:5.4,fl:3,sr:3.6,a:[1,1],dr:-.45},
  tejas:{p:4000,gu:6,gd:5.6,fl:3,sr:3.4,a:[0,1],dr:-.5},j20:{p:4000,gu:7,gd:6.4,fl:3.6,sr:3.2,a:[1,1],dr:-.45},
+ srp:{p:8000,gu:4.4,gd:4.0,fl:2.6,sr:4.6,a:[1,1],dr:-.35},
  mig31:{p:3000,gu:7.5,gd:7,fl:4.5,sr:2.6,a:[1,1],dr:-.5},conc:{p:4000,gu:12,gd:10,fl:4,sr:2.2,a:[.2,1],dr:-.4},x15:{p:3000,gu:3,gd:2.2,fl:5,sr:3.2,a:[-.4,1],dr:-.4},x43:{p:3000,gu:3,gd:3,fl:3,sr:4,a:[0,0],dr:0},
  a388:{p:5000,gu:15,gd:15,fl:28,sr:1.5,a:[-.1,1],dr:-.25},b748:{p:3000,gu:14,gd:14,fl:26,sr:1.5,a:[-.1,1],dr:-.25},b77w:{p:3000,gu:14,gd:15,fl:24,sr:1.6,a:[0,1],dr:-.25},b788:{p:5000,gu:13,gd:14,fl:22,sr:1.7,a:[0,1],dr:-.25},
  a359:{p:5000,gu:13,gd:14,fl:22,sr:1.7,a:[0,1],dr:-.25},a20n:{p:3000,gu:10,gd:11,fl:18,sr:2,a:[0,1],dr:-.3},b738:{p:3000,gu:10,gd:11,fl:20,sr:2,a:[0,1],dr:-.3}};
@@ -44,7 +45,7 @@ export class Hydraulics{
     const mv=(pos,to,v,rate,lim,ac)=>{to=Math.min(to,lim);const dx=to-pos,r=rate*(dx<0&&pos>lim?1.6:ps*Math.sqrt(clamp(1.25-.5*pos*q/12000*Math.sign(dx),.2,1.3))),a=r/ac,vt=Math.sign(dx)*Math.min(r,Math.sqrt(2*a*Math.abs(dx)*.9));v+=clamp(vt-v,-a*dt*1.6,a*dt*1.6);if(Math.abs(dx)<=Math.abs(v)*dt+2e-5&&dx*v>=0)return[to,0];return[pos+v*dt,v]};
     [f.flapPos,this.fv]=mv(f.flapPos,f.s.swing&&f.sweep>.06?0:c.flap||0,this.fv,1/d.fl,clamp(12500/Math.max(q,1),.12,1),.5);
     [f.brkPos,this.bv]=mv(f.brkPos,c.brake?1:0,this.bv,.85,clamp(26000/Math.max(q,1),.28,1),.28);
-    let qw=0;if(f.s.swing){let to=c.sweep==null?sm(.55,1.02,f.mach):c.sweep,o=f.sweep;if(f.flapPos>.04)to=Math.min(to,f.sweep);[f.sweep,this.wv]=mv(f.sweep,to,this.wv||0,.15,1,.8);qw=Math.abs(f.sweep-o)/dt/.15*.4}
+    let qw=0;if(f.s.swing){const fo=f.s.arc;let to=c.sweep==null?fo?Math.min(sm(.62,2.6,f.mach),this.gear>.02?0:1):sm(.55,1.02,f.mach):c.sweep,o=f.sweep;if(f.flapPos>.04)to=Math.min(to,f.sweep);[f.sweep,this.wv]=mv(f.sweep,to,this.wv||0,fo?.24:.15,1,.8);qw=Math.abs(f.sweep-o)/dt/.15*(fo?.05:.4)}
     // --- pressure. Pumps push harder the further it falls; with the engines out a small emergency pump keeps the controls alive
     const pump=sm(.10,.52,rpm),em=this.em=rpm<.42&&c.batt!==false&&(V>28||c.engine)?1:0,Q=[1.0*pump+.34*em,.86*pump+.07*em],use=[.42*Math.min(qs,3),qg+.30*Math.abs(this.fv)*d.fl+.30*Math.abs(this.bv)/.85+qw];
     if(f.dmg.leg.some(x=>x))this.leak=Math.min(1,this.leak+dt*.15);else this.leak=0;

@@ -2,22 +2,23 @@
 import * as T from 'three';
 import {merge,crease,prim} from './models.js';
 import {drawPage,PAGES} from './hud.js';
+import {buildRoom,tickRoom} from './zenith.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 // style per jet: d = display layout, hud = helmet or glass, stick, frame, colours
 const ST={def:{d:'mfd3',hud:'glass',stick:'center',bow:1,panel:'#2b2f32',side:'#23272a',th:'col'},f35:{d:'pano',hud:'helmet',stick:'side',bow:1,panel:'#24282b',side:'#1f2325'},f22:{stick:'side',bow:0,gold:1},f16:{stick:'side',bow:0,gold:1},f18:{},f15:{},f14:{th:'grn'},a10:{th:'grn'},f117:{bow:2},
   su37:{panel:'#3f6f73',side:'#376367',th:'rus'},su30:{panel:'#47575f',side:'#3d4c54',th:'col'},mig29:{panel:'#3f7476',side:'#37686b',th:'grn'},su57:{panel:'#26292c',side:'#212427'},typhoon:{panel:'#292d30'},rafale:{stick:'side'},tejas:{panel:'#2a2e33'},j20:{gold:1,bow:0},
   b2:{d:'wide',stick:'center',bow:3,panel:'#33383b',hud:'none'},b1:{d:'wide',stick:'center',bow:3,hud:'none'},b52:{d:'wide',stick:'yoke',bow:3,hud:'none',th:'grn',panel:'#34393a'},sr71:{d:'mfd3',bow:2,th:'grn',panel:'#1c1f21',side:'#191b1d',hud:'none'},
-  mig31:{panel:'#4b7f80',side:'#3f6c6d',th:'grn'},conc:{d:'wide',stick:'yoke',bow:3,hud:'none',th:'grn',panel:'#4a5148',side:'#3f463e'},x15:{d:'mfd3',bow:2,th:'grn',panel:'#26292b',side:'#1d2022',hud:'none'},x43:{d:'mfd3',bow:0,hud:'helmet',panel:'#1a1c1e'},
+  mig31:{panel:'#4b7f80',side:'#3f6c6d',th:'grn'},conc:{d:'wide',stick:'yoke',bow:3,hud:'none',th:'grn',panel:'#4a5148',side:'#3f463e'},x15:{d:'mfd3',bow:2,th:'grn',panel:'#26292b',side:'#1d2022',hud:'none'},srp:{d:'holo',bow:9,hud:'helmet',th:'holo',stick:'side',panel:'#101317',side:'#0c0e11'},x43:{d:'mfd3',bow:0,hud:'helmet',panel:'#1a1c1e'},
   a388:{d:'wide',stick:'side',bow:3,hud:'glass',panel:'#4d5a68',side:'#434f5b'},a359:{d:'wide',stick:'side',bow:3,hud:'glass',panel:'#4a5662',side:'#414b56'},a20n:{d:'wide',stick:'side',bow:3,hud:'glass',panel:'#5a6a78',side:'#4d5a66'},
   b748:{d:'wide',stick:'yoke',bow:3,hud:'glass',panel:'#6b5f50',side:'#5c5246'},b77w:{d:'wide',stick:'yoke',bow:3,hud:'glass',panel:'#6c6254',side:'#5e5549'},b788:{d:'wide',stick:'yoke',bow:3,hud:'glass',panel:'#3b3f45',side:'#33373c'},b738:{d:'wide',stick:'yoke',bow:3,hud:'glass',panel:'#6e6757',side:'#5f594b'}};
-export const TH={col:{bg:'#05090c',a:'#8be9ff',b:'#5dff8f',d:'#6d8794',r:'#ff5a4a',sky:'#2f6fb5',gnd:'#6b4a2c',sel:'#174a5c'},grn:{bg:'#03100a',a:'#69ff9a',b:'#b6ffd0',d:'#3a8a5a',r:'#ffd75a',sky:'#0d4a2c',gnd:'#06180f',sel:'#0f4a2c'},rus:{bg:'#07100f',a:'#a5ffe0',b:'#7dff9b',d:'#6aa595',r:'#ff6a4a',sky:'#3b86c4',gnd:'#7a5230',sel:'#1c5a4e'}};
+export const TH={holo:{bg:'#000000',a:'#7fdcff',b:'#8dffd0',d:'#3f7f98',r:'#ff5a6a',sky:'#0b3350',gnd:'#1d1712',sel:'#0c3c50'},col:{bg:'#05090c',a:'#8be9ff',b:'#5dff8f',d:'#6d8794',r:'#ff5a4a',sky:'#2f6fb5',gnd:'#6b4a2c',sel:'#174a5c'},grn:{bg:'#03100a',a:'#69ff9a',b:'#b6ffd0',d:'#3a8a5a',r:'#ffd75a',sky:'#0d4a2c',gnd:'#06180f',sel:'#0f4a2c'},rus:{bg:'#07100f',a:'#a5ffe0',b:'#7dff9b',d:'#6aa595',r:'#ff6a4a',sky:'#3b86c4',gnd:'#7a5230',sel:'#1c5a4e'}};
 export const styleOf=id=>({...ST.def,...(ST[id]||{})});
 
 export class Cockpit{
   constructor(){this.scene=new T.Scene();this.root=new T.Group();this.scene.add(this.root);this.sun=new T.DirectionalLight('#fff',2);this.hemi=new T.HemisphereLight('#fff','#222',.6);this.flood=new T.PointLight('#a8c8ff',0,2,1.6);this.flood.position.set(0,.1,-.2);this.scene.add(this.sun,this.sun.target,this.hemi,this.flood);this.ray=new T.Raycaster();this.ray.far=3;this.hover=null}
   build(spec,act){
     // act: {id:{name,key,get,click,lit}}  supplied by the game
-    this.root.traverse(o=>{o.geometry?.dispose?.()});this.root.clear();this.spec=spec;const st=this.st=styleOf(spec.id);this.th=TH[st.th]||TH.col;this.ctl=[];this.hits=[];this.disp=[];const wide=st.d==='wide';
+    this.root.traverse(o=>{o.geometry?.dispose?.()});this.root.clear();this.spec=spec;this.thr0=null;this.cage=this.mini=this.miniN=null;for(const g of this.own2||[])g.dispose();this.own2=null;const st=this.st=styleOf(spec.id);this.th=TH[st.th]||TH.col;this.ctl=[];this.hits=[];this.disp=[];const wide=st.d==='wide';
     const std=(c,r=.82,m=.12)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:.6});
     const mP=std(st.panel,.78,.1),mS=std(st.side,.85,.05),mB=std('#101214',.92),mK=std('#17191b',.55,.3),mM=std('#8e959a',.35,.85),mF=std('#23272a',.6,.3),mR=std('#c3271b',.5),mY=std('#e8b820',.6),mW=std('#d7dad9',.6);this.mP=mP;
     // label atlas
@@ -34,6 +35,7 @@ export class Cockpit{
     const lever=(par,id,s,x,y,kind,len=.06)=>{if(!act[id])return;const gr=new T.Group();gr.position.set(x,y,0);par.add(gr);mesh(gr,bx(.026,.07,.004),mB,0,0,.002);const a=new T.Group();a.position.set(0,0,-.012);gr.add(a);mesh(a,bx(.008,.008,len),mM,0,0,len/2);
       if(kind==='wheel')mesh(a,new T.CylinderGeometry(.0165,.0165,.013,22).rotateZ(Math.PI/2),mW,0,0,len+.006);else if(kind==='red')mesh(a,bx(.032,.016,.016),mR,0,0,len);else if(kind==='yel')mesh(a,bx(.03,.017,.016),mY,0,0,len);else mesh(a,bx(.034,.011,.02),mK,0,0,len);
       label(gr,s,0,-.047,.001,.042);const l=led(gr,0,.043,.0015,.018,.0045);reg(id,gr,(c,v)=>{a.rotation.x=(v-.5)*1.05;l.material.color.set(c.lit?.()||'#12181a')},.046,.115,.08).hit.position.z=.03};
+    if(st.d==='holo'){buildRoom({C:this,act,mesh,bx,std,btn,tog,lever,label,reg,mB,mK,mM,mR,mY,PAGES});this.root.updateMatrixWorld(true);tex.needsUpdate=true;this.tick=0;return}
     // ---- structure ----
     const W=wide?.62:.41,py=-.405,P=new T.Group();P.position.set(0,py,-.74);P.rotation.x=-.2;this.root.add(P);
     const pg=new T.Shape();const hh=.2;pg.moveTo(-W,-hh);pg.lineTo(W,-hh);pg.lineTo(W,hh*.55);pg.quadraticCurveTo(W*.95,hh,W*.6,hh);pg.lineTo(-W*.6,hh);pg.quadraticCurveTo(-W*.95,hh,-W,hh*.55);pg.closePath();const pm=mesh(P,new T.ExtrudeGeometry(pg,{depth:.02,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2}),mP,0,0,-.026);
@@ -85,7 +87,7 @@ export class Cockpit{
   // d: live data for the screens
   update(dt,s){
     for(const c of this.ctl){const g=+c.get();c.v+=(g-c.v)*Math.min(1,dt*(c.slow?4:16));c.anim(c,c.v)}
-    const f=s.f,q9=1-Math.exp(-dt*20);this.stick.rotation.x+=(f.stick.p*this.sk-this.stick.rotation.x)*q9;this.stick.rotation.z+=(-f.stick.r*this.sk-this.stick.rotation.z)*q9;this.thr.position.z+=(-.15-f.throttle*.2-this.thr.position.z)*q9;
+    const f=s.f,q9=1-Math.exp(-dt*20);this.stick.rotation.x+=(f.stick.p*this.sk-this.stick.rotation.x)*q9;this.stick.rotation.z+=(-f.stick.r*this.sk-this.stick.rotation.z)*q9;this.thr.position.z+=((this.thr0?this.thr0[0]-f.throttle*this.thr0[1]:-.15-f.throttle*.2)-this.thr.position.z)*q9;if(this.st.d==='holo')tickRoom(this,s);
     const on=s.power,n=this.disp.reduce((a,d)=>a+d.cells.length,0);this.tick++;let k=0;const pick=this.tick%Math.max(2,n);for(const D of this.disp){const day=.75+.25*(1-s.night);D.mat.color.setScalar(on?day:.0);D.cells.forEach((p,i)=>{if(k++===pick||this.tick<n+2){const w=D.cv.width/D.cells.length;if(on){drawPage(D.c,i*w,0,w,D.cv.height,p,s,this.th);if(D.cells.length>1){D.c.strokeStyle='#1b2a30';D.c.lineWidth=3;D.c.strokeRect(i*w,0,w,D.cv.height)}}else{D.c.fillStyle='#000';D.c.fillRect(i*w,0,w,D.cv.height)}D.t.needsUpdate=true}})}
     const lit=on&&s.panel?1:0;this.lab.color.setScalar(Math.max(Math.min(1,.14+s.lum*.9),lit*.85));this.flood.intensity=lit*.16*(s.night*.8+.05)
   }

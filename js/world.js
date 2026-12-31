@@ -3,6 +3,7 @@ import {Suburbs} from './suburbs.js';
 import * as T from 'three';
 import {merge,crease,prim} from './models.js';
 import {G,ORG,CN,bedY,T1,T2,openMap,pack,bmp,tex,stream,wanted,mapHeight,mapClass,mapWater,tile1,tile2,setNoise,airNear,url} from './geo.js';
+import {NSITES,neoH,neoHit} from './neosite.js';
 import {ATM,skyRad,sunLight,ambient} from './atmos.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // ---------- simplex noise ----------
@@ -39,7 +40,7 @@ float sunSh(vec3 w){return min(sunS0(w),jetSh(w));}
 uniform vec4 frP;vec3 fireL(vec3 w,vec3 N){if(frP.w<.01)return vec3(0.);vec3 d=frP.xyz-w;float l2=dot(d,d);return vec3(1.,.44,.13)*frP.w*max(dot(N,d)/sqrt(l2),0.)/(l2+25.);}
 float ggx(vec3 N,vec3 V,vec3 L,float a){a*=a;vec3 H=normalize(V+L);float nh=max(dot(N,H),0.),nl=max(dot(N,L),0.),nv=max(dot(N,V),.05),d=nh*nh*(a*a-1.)+1.,D=a*a/(3.14159*d*d),k=a*.5,F=.04+.96*pow(1.-max(dot(H,V),0.),5.);return D*F*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k))*3.14159;}
 `;
-const SHU=()=>pick('shM','shX','shOn','tDet');
+export const SHU=()=>pick('shM','shX','shOn','tDet');
 export const TAIL=`
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -278,10 +279,10 @@ export class Trees{
 
 export const SITES=[],SITE={},PLACES=[];
 export const rawHeight=(x,z)=>mapHeight(x+ORG.x,z+ORG.z),wet=(x,z)=>mapWater(x+ORG.x,z+ORG.z),surf=(x,z)=>mapClass(x+ORG.x,z+ORG.z);
-export async function openWorld(){await openMap();for(const s of G.ix.sites){const a=s.hdg*Math.PI/180;Object.assign(s,{x:s.X-ORG.x,z:s.Z-ORG.z,fx:Math.sin(a),fz:-Math.cos(a)});SITES.push(s);SITE[s.id]=s}for(const p of G.ix.places)PLACES.push({...p,x:p.X-ORG.x,z:p.Z-ORG.z})}
+export async function openWorld(){await openMap();G.ix.sites.push(...NSITES);for(const s of G.ix.sites){const a=s.hdg*Math.PI/180;Object.assign(s,{x:s.X-ORG.x,z:s.Z-ORG.z,fx:Math.sin(a),fz:-Math.cos(a)});SITES.push(s);SITE[s.id]=s}for(const p of G.ix.places)PLACES.push({...p,x:p.X-ORG.x,z:p.Z-ORG.z})}
 export class World{
   constructor(scene,set,Scen){setNoise(noise);U.tN.value=noiseTex();U.tDet.value=detailTex();this.scene=scene;this.sky=new Sky(scene);this.terrain=new Terrain(scene);this.trees=new Trees(scene,set,8,G.tp||96);this.sub=new Suburbs(scene);this.clouds=new Clouds(scene);this.fields=new Scen(scene,this);this.glow=new T.PointLight('#ff7a30',0,0,2);scene.add(this.glow);scene.fog=new T.FogExp2('#9bb',1/60000);this.shift=[];
-    this.h=(x,z)=>{if(this.fields.onDeck(x,z))return SITE.ship.elev;const h=Math.max(0,rawHeight(x,z)),g=this.g3;return g&&g.ready&&g.off&&!g.inField(x,z)?Math.max(0,h+g.off):h};this.paved=(x,z)=>this.fields.paved(x,z);
+    this.h=(x,z)=>{const nh=neoH(x,z);if(nh!=null)return nh;if(this.fields.onDeck(x,z))return SITE.ship.elev;const h=Math.max(0,rawHeight(x,z)),g=this.g3;return g&&g.ready&&g.off&&!g.inField(x,z)?Math.max(0,h+g.off):h};this.paved=(x,z)=>this.fields.paved(x,z);
     // open water: not a deck, not a pier, and not airfield ground that the coarse water map got wrong
     this.sea=(x,z)=>{if(!wet(x,z)){if(rawHeight(x,z)>.5||wet(x+45,z)+wet(x-45,z)+wet(x,z+45)+wet(x,z-45)<3)return false}if(this.fields.paved(x,z))return false;const X=x+ORG.x,Z=z+ORG.z;for(const a of G.ix.air){const p=X-a.x,q=Z-a.z,b=a.bb;if(p>b[0]-40&&p<b[2]+40&&q>b[1]-40&&q<b[3]+40)return rawHeight(x,z)<Math.min(.6,a.elev-1)}return true}}
   // put the origin near a point on the map. Everything that stores a position listens through this.shift
@@ -295,5 +296,5 @@ export class World{
   shade(cam,agl,on){const l=this.sky.light,s=l.shadow;on=on&&agl<1900&&(this.sky.el>1||this.sky.moon);l.castShadow=on;if(!on){U.shOn.value=0;return}const R=agl<250?380:agl<800?760:1500;if(s.camera.right!==R){s.mapSize.set(2048,2048);s.camera.left=s.camera.bottom=-R;s.camera.right=s.camera.top=R;s.camera.near=10;s.camera.far=5200;s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.4;s.radius=2}
     const q=R/256,x=Math.round(cam.x/q)*q,z=Math.round(cam.z/q)*q,y=Math.max(0,cam.y-agl);l.target.position.set(x,y,z);l.position.set(x,y,z).addScaledVector(this.sky.ld,2600);l.updateMatrixWorld();l.target.updateMatrixWorld();if(s.map){U.shM.value=s.map.texture;U.shX.value.copy(s.matrix);U.shOn.value=1}}
   update(cam,agl,dt,ms,px){U.time.value+=dt;U.alt.value=cam.y;const X=cam.x+ORG.x,Z=cam.z+ORG.z;if((this.tk=(this.tk||0)+1)%20===1){U.trop.value=.12+.88*sm(700000,1150000,Z);stream(X,Z,cam.y);this.clime(X,Z)}const F=this.focus,E=F||cam,ag=F?Math.min(agl,Math.max(0,F.y-Math.max(0,rawHeight(F.x,F.z)))):agl;this.terrain.update(E,ms);this.fields.update(E,px,ag,ms);this.trees.update(E,ag);if(F)this.trees.far.value=1e6;this.sub.update(E,ag,this.trees.off,this.trees.boost);if(F)this.sub.far.value=1e6;if(this.clouds.mesh.visible)this.clouds.update(cam);U.wind.value.x+=dt*9;U.wind.value.y+=dt*4;const f=this.scene.fog;f.color.copy(U.cHor.value).lerp(U.cZen.value,.12);f.density=1/70000*Math.exp(-cam.y/6000)}
-  solid(p){return this.fields.solid(p)||(p.y<900&&!this.trees.off&&this.sub.hit(p.x+ORG.x,p.y,p.z+ORG.z)?'You flew into a building.':null)}
+  solid(p){return neoHit(p)||this.fields.solid(p)||(p.y<900&&!this.trees.off&&this.sub.hit(p.x+ORG.x,p.y,p.z+ORG.z)?'You flew into a building.':null)}
 }

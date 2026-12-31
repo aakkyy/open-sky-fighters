@@ -18,17 +18,18 @@ const KIND={
  oly:{a:[1.0,.44,.13],b:[.30,.38,1.0],d:[1.0,.80,.52],mix:.30,n:6,s:2.2,L:11},
  xlr:{a:[1.0,.62,.34],b:[.62,.60,1.0],d:[1.0,.90,.74],mix:.55,n:8,s:3.0,L:30},
  srb:{a:[1.0,.74,.42],b:[1.0,.86,.62],d:[1.0,.95,.80],mix:.75,n:5,s:3.4,L:34},
+ sera:{a:[.42,.36,1.0],b:[.20,.46,1.0],d:[.92,.90,1.0],m:[.80,.66,1.0],mix:.5,n:11,s:2.7,L:22},
  ej:{a:[1.0,.42,.17],b:[.32,.36,1.0],d:[1.0,.80,.56],mix:.38,n:8,s:2.2,L:15}};
-const OF={f35:'f135',f22:'f119',f16:'f110',f15:'f100',f14:'f110',f18:'f414',b1:'f110',su37:'al31',su30:'al31',su57:'al31',j20:'al31',mig29:'rd33',sr71:'j58',typhoon:'ej',rafale:'m88',tejas:'f414',mig31:'d30',conc:'oly',x15:'xlr',x43:'srb'};
+const OF={f35:'f135',f22:'f119',f16:'f110',f15:'f100',f14:'f110',f18:'f414',b1:'f110',su37:'al31',su30:'al31',su57:'al31',j20:'al31',mig29:'rd33',sr71:'j58',typhoon:'ej',rafale:'m88',tejas:'f414',mig31:'d30',conc:'oly',x15:'xlr',x43:'srb',srp:'sera'};
 const NOISE=`float h3(vec3 q){q=fract(q*.3183099+.1);q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
 const VS=`varying vec3 p;varying vec3 o;uniform float len;void main(){float z=position.z*(len+.9)-.9;p=vec3(position.xy*mix(1.06,1.9,smoothstep(.5,len,z)),z);o=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 // local space: x and y in nozzle radii, z in nozzle radii behind the exit
-const FS=`precision highp float;varying vec3 p,o;uniform float t,k,len,sp,nd,steps,seed,amp,bm,flash;uniform vec3 cA,cB,cD;
+const FS=`precision highp float;varying vec3 p,o;uniform float t,k,len,sp,nd,steps,seed,amp,bm,flash;uniform vec3 cA,cB,cD,cM;
 ${NOISE}float ign(vec2 q){return fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));}
 // colour of the burning gas from its edge (0) to the hottest part (1)
-vec3 fire(float h){return mix(cA*vec3(.85,.52,.40),mix(cA,vec3(1.,.62,.24),smoothstep(.45,1.1,h)),smoothstep(0.,.45,h));}
+vec3 fire(float h){return mix(cA*vec3(.85,.52,.40),mix(cA,cM,smoothstep(.45,1.1,h)),smoothstep(0.,.45,h));}
 vec4 em(vec3 q){float z=q.z,r=length(q.xy),x=clamp(z/len,0.,1.),u=z/sp;u*=1.+u*.022;
   float dec=exp(-u/(nd*.62));
   // turbulence is drawn out along the stream and races away from the nozzle
@@ -83,7 +84,7 @@ let GEO,DISC;const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export class Plume{
   // r nozzle radius in metres, sq squash for flat nozzles, core: how deep the engine face sits in radii (0 leaves it out), cr its radius
   constructor(id,r,sq=1,seed=0,{core=2.1,cr=.84,fl=1}={}){const K=KIND[OF[id]||'def'];this.K=K;this.r=r;this.L=K.L*fl;this.seed=Math.abs(seed)*1.618%1;GEO=GEO||new T.CylinderGeometry(1,1,1,20,6).rotateX(Math.PI/2).translate(0,0,.5);
-    this.mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,side:T.FrontSide,vertexShader:VS,fragmentShader:FS,uniforms:{t:{value:0},k:{value:0},len:{value:K.L},sp:{value:K.s},nd:{value:K.n},steps:{value:28},seed:{value:seed*7.3},amp:{value:1},flash:{value:0},bm:{value:K.mix},cA:{value:new T.Vector3(...K.a)},cB:{value:new T.Vector3(...K.b)},cD:{value:new T.Vector3(...K.d)}}});
+    this.mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,side:T.FrontSide,vertexShader:VS,fragmentShader:FS,uniforms:{t:{value:0},k:{value:0},len:{value:K.L},sp:{value:K.s},nd:{value:K.n},steps:{value:28},seed:{value:seed*7.3},amp:{value:1},flash:{value:0},bm:{value:K.mix},cA:{value:new T.Vector3(...K.a)},cB:{value:new T.Vector3(...K.b)},cD:{value:new T.Vector3(...K.d)},cM:{value:new T.Vector3(...(K.m||[1,.62,.24]))}}});
     this.g=new T.Group();this.m=new T.Mesh(GEO,this.mat);this.m.frustumCulled=false;this.m.renderOrder=6;this.g.add(this.m);this.g.scale.set(r,r*sq,r);this.m.visible=false;
     if(core){const z0=-core;this.hot=new T.ShaderMaterial({vertexShader:HV,fragmentShader:HF,side:T.DoubleSide,uniforms:{t:{value:0},k:{value:0},dry:{value:0},dk:{value:1},amb:{value:1},seed:{value:seed*3.1},z0:{value:z0}}});
       this.disc=new T.Mesh(DISC||(DISC=new T.CircleGeometry(1,48)),this.hot);const dg=new T.CircleGeometry(cr,48).translate(0,0,z0),lm=this.hot.clone();lm.side=T.BackSide;lm.uniforms=this.hot.uniforms;this.disc=new T.Mesh(dg,this.hot);this.liner=new T.Mesh(new T.CylinderGeometry(cr*.97,cr,core*.86,40,1,true).rotateX(Math.PI/2).translate(0,0,z0+core*.43),lm);this.g.add(this.disc,this.liner)}

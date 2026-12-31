@@ -412,14 +412,14 @@ function buildChute(){const G0=new T.Group(),N=28,K=9,P=[],C=[],I=[],cs=['#e4e1d
 let ejV=null;function eject(){unpod();snd.noise(1.2,900,1);chute.visible=true;cam.seat=true;chute.scale.setScalar(.12);chute.position.copy(f.pos).addScaledVector(f.up,3);ejV=f.vel.clone().multiplyScalar(.7).addScaledVector(f.up,26);mode='eject';view='chase';jet.userData.canopy.visible=false;if(jet.userData.pilot)jet.userData.pilot.visible=false;cam.ejT=0;hintT=0;$('hint').hidden=true;setTimeout(()=>{if(mode==='eject'){mode='crash';if(SC){landDone('You ejected. The parachute opened and you are fine, but the jet is gone.');return}$('crasht').textContent='You ejected';$('crashp').textContent='The parachute opened and you are fine. The jet is gone, but the hangar has another one ready at no cost.';$('crash').hidden=false}},5200)}
 // ---------- input ----------
 const byKey=c=>{for(const a in ACTS)if(bind(a).includes(c))return a;return null};
-addEventListener('keydown',e=>{if(e.target.matches?.('input,select')&&mode!=='fly')return;const c=e.code,a=byKey(c);
+addEventListener('keydown',e=>{if(e.target.matches?.('input,select')&&mode!=='fly')return;const c=e.code==='NumpadEnter'?'Enter':e.code,a=byKey(c);
   if(mode==='fly'){if(e.metaKey||e.ctrlKey&&!c.startsWith('Control'))return;if(a||/^(Arrow|Space|Tab|Page|Backspace|Quote|Slash)/.test(c)){e.preventDefault();document.activeElement?.blur?.()}if(e.repeat)return;keys.add(c);
     if(a==='view')swapView();else if(a==='flyby')setView(view==='flyby'?'chase':'flyby');else if(a==='ap'){const on=ap.on;snd.click();if(on)ap.off();else{ap.alt=f.pos.y;ap.hdg=f.hdg}toast(on?'Autopilot off':'Autopilot holding height and heading')}
     else if(a==='tgt')strike.find(true);else if(a==='map')openMap();else if(a==='pause')pause();else if(a==='centre'){look.y=0;look.p=view==='cockpit'?-.09:0;look.fov=+S.set.fovC}
-    else if(a==='eject'){if(time-ejT<1.2)press('eject');else{ejT=time;toast('Press again to eject')}}else if(a==='cat'&&!onGround()&&(SC||!neo.busy&&!neo.reach(f)&&!neoNear(f.pos.x,f.pos.z))){}else if(a&&A[a]&&!conKey(a))press(a);
+    else if(a==='eject'){if(time-ejT<1.2)press('eject');else{ejT=time;toast('Press again to eject')}}else if(a==='cat'&&!spc?.on&&!onGround()&&(SC||!neo.busy&&!neo.reach(f)&&!neoNear(f.pos.x,f.pos.z))){}else if(a&&A[a]&&!conKey(a))press(a);
     else if((!a||conKey(a))&&/^Digit\d$/.test(c)&&!(f.stovl>.1)){const n=+c[5]||10;ctl.throttle=n===1?0:n/10;ap.spd=null}}
   else if(mode==='pause'&&(a==='pause')){if(!$('pset').hidden){$('pset').hidden=true;$('pause').hidden=false}else resume()}else if(mode==='map'&&(a==='pause'||a==='map'))closeMap()});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fly')pause()});
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='NumpadEnter')keys.delete('Enter')});addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fly')pause()});
 const gl=$('gl');let px=0,py=0,dn=null;
 gl.addEventListener('contextmenu',e=>e.preventDefault());
 const ndc=e=>[(e.clientX/W)*2-1,1-(e.clientY/H)*2];

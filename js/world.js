@@ -21,7 +21,9 @@ export const U={fog:{value:new T.Vector4(0,1,0,0)},sun:{value:new T.Vector3(.4,.
 export const SKY=ATM+`uniform sampler2D tS;uniform float jf,lb;uniform vec3 sun,cSun,cAmb,cZen,cHor,cGlow;uniform float night,time,haze,alt;
 vec3 sky(vec3 d){float e=asin(clamp(d.y,-1.,1.));float v=.5+.5*sign(e)*sqrt(abs(e)*.63662);vec2 a=normalize(d.xz+vec2(1e-6,0.)),b=normalize(sun.xz+vec2(1e-6,0.));vec3 c=texture2D(tS,vec2(acos(clamp(dot(a,b),-1.,1.))*.31831,clamp(v,.004,.996))).rgb;return c+mix(vec3(.020,.028,.050),vec3(.0035,.0065,.016),clamp(d.y*2.5,0.,1.))*night;}
 float avgD(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-a/H):H*(exp(-a/H)-exp(-b/H))/d;}
-vec3 fogIt(vec3 c,vec3 dir,float dist,float y){float a=max(alt,0.),b=max(y,0.);vec3 tau=(BR*avgD(a,b,8000.)+BME*haze*avgD(a,b,1250.))*dist;vec3 T=exp(-tau);vec3 f=sky(normalize(vec3(dir.x,max(dir.y,.006),dir.z)));return c*T+f*(1.-T);}
+vec3 fogIt(vec3 c,vec3 dir,float dist,float y){float a=max(alt,0.),b=max(y,0.);vec3 tau=(BR*avgD(a,b,8000.)+BME*haze*avgD(a,b,1250.))*dist;vec3 T=exp(-tau);vec3 f=sky(normalize(vec3(dir.x,max(dir.y,.006),dir.z)));f=c*T+f*(1.-T);
+// from very high up the horizon lies below eye level, so the light of the air on the way down is read from the real direction
+float hi=smoothstep(1.4e4,4.2e4,a)*smoothstep(0.,-.05,dir.y);if(hi>0.)f=mix(f,c*T+sky(dir)*.84,hi);return f;}
 `;
 // jsK: 1/map size, metres of depth, metres across, strength
 export const JS=`uniform sampler2D jsM;uniform mat4 jsX;uniform vec4 jsK,jsP;uniform vec2 jsD;

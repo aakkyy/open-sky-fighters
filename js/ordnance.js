@@ -29,7 +29,10 @@ export const W={
  kh38:{n:'Kh-38',s:'KH-38',k:'agm',m:520,L:4.2,d:.31,a:80,b:7,g:14,kd:8e-5,R:35,y:2.0,bl:42},
  brim:{n:'Brimstone',s:'BRIMSTONE',k:'agm',m:50,L:1.8,d:.18,a:110,b:3.2,g:20,kd:1.4e-4,R:20,y:.7,bl:12},
  aasm:{n:'AASM Hammer 250',s:'HAMMER',k:'agm',m:340,L:3.1,d:.273,a:38,b:7,g:14,kd:6e-5,R:40,y:1.7,bl:36},
+ mite:{n:'Mite micro missile, air',s:'MITE AIR',k:'ir',m:4,L:.52,d:.05,a:260,b:3.2,g:80,kd:2.4e-4,R:14,y:.42,off:120,tv:1},
+ sting:{n:'Mite micro missile, ground',s:'MITE GROUND',k:'agm',m:4,L:.52,d:.05,a:240,b:3.4,g:45,kd:2.4e-4,R:16,y:.6,bl:9},
  ember:{n:'Ember hypersonic missile',s:'EMBER',k:'rad',m:190,L:3.3,d:.24,a:430,b:8.5,g:75,kd:1.5e-5,R:320,y:1.3,off:150,tv:1,life:130,hy:1},
+ shard:{n:'Shard glider, picks its own target',s:'SHARD',k:'hgv',m:210,L:1.95,d:.27,a:240,b:13,g:60,kd:0,R:700,mn:4500,y:1.7,bl:34,hy:1,mt:1},
  star:{n:'Starfall glide weapon',s:'STARFALL',k:'hgv',m:980,L:4.5,d:.62,a:260,b:22,g:60,kd:0,R:1500,y:3.8,bl:120,hy:1},
  jassm:{n:'AGM-158 JASSM',s:'JASSM',k:'cruise',m:1020,L:4.27,d:.5,a:0,b:0,g:9,kd:0,R:250,y:2.9,bl:60},
  mk82:{n:'Mk 82, 500 lb',s:'MK-82',k:'dumb',m:230,L:2.21,d:.273,kd:2.4e-5,y:1.6,bl:36},
@@ -56,13 +59,19 @@ export const HOWTO={gun:'Put the target inside the circle. With a drone locked, 
 // guns: rounds a minute, muzzle speed, rounds on board, calibre
 const GUN=(n,s,rpm,v,cal,kd,dm)=>({k:'gun',n,s,rpm,v,cal,kd,dm});
 const G={m61:GUN('M61 Vulcan, 20 mm','M61 20 MM',6000,1030,20,4.6e-4,.10),gau22:GUN('GAU-22/A, 25 mm','GAU-22 25 MM',3300,1040,25,3.6e-4,.16),gau8:GUN('GAU-8/A Avenger, 30 mm','GAU-8 30 MM',3900,1010,30,2.5e-4,.26),gsh30:GUN('GSh-30-1, 30 mm','GSH 30 MM',1500,890,30,3.0e-4,.26),gsh6:GUN('GSh-6-23, 23 mm','GSH-6 23 MM',8000,715,23,4.6e-4,.14),gsh23:GUN('GSh-23, 23 mm','GSH 23 MM',3400,715,23,4.8e-4,.13),bk27:GUN('BK-27, 27 mm','BK27 27 MM',1700,1100,27,3.2e-4,.2),nx:GUN('GIAT 30, 30 mm','GIAT 30 MM',2500,1025,30,3.0e-4,.26)};
-G.halcyon={k:'rail',n:'Halcyon railgun, 9 kg slug',s:'RAILGUN',rpm:50,v:7600,cal:60,kd:7e-6,dm:6,rail:1,R:45};const LAS={las:{id:'las',k:'las',n:'Twin laser turrets',s:'LASER TURRETS',R:26,m:0}};
+G.halcyon={k:'rail',n:'Halcyon railgun, 9 kg slug',s:'RAILGUN',rpm:50,v:7600,cal:60,kd:7e-6,dm:6,rail:1,R:45};G.pulse=GUN('Pulse cannons','PULSE CANNON',1500,3600,40,1.2e-5,.42);G.pulse.pul=1;G.wrist=GUN('Wrist cannons','WRIST CANNON',1100,3000,25,1.5e-5,.22);G.wrist.pul=1;G.maul=GUN('Heavy wrist cannons','WRIST CANNON',1500,2800,40,1.4e-5,.5);G.maul.pul=1;const LAS={las:{id:'las',k:'las',n:'Twin laser turrets',s:'LASER TURRETS',R:26,m:0}};
 for(const i in W)W[i].id=i;for(const i in G)G[i].id=i;
 export const WEP={...W,...G,...LAS};
 // Stations, wingtip to centre. [name, x, z, options, choices]. A star is a multiple rack. x and z are metres in the aircraft model's own frame.
 // tip: on a rail at the wingtip. rail: launches forward off a rail. bay: inside behind doors. pyl: height of a pylon the model does not have
 const A=(name,x,z,o,ch)=>({name,x,z,...o,ch:['none',...ch.split(' ')]});
 export const LOAD={
+ umb:{las:1,st:[A('Long bays',1.5,-.8,{bay:1,y:-1.02,rows:4},'shard*12 star*2 gbu31*6 gbu38*20 jassm*4 mk82*20')],pre:{swarm:['shard*12'],strike:['star*2'],jdam:['gbu31*6'],cruise:['jassm*4'],free:['mk82*20']},def:'swarm'},
+ cos:{gun:['wrist',2400,[.23,.52,-.80],[-.23,.52,-.80]],las:1,st:[A('Back pack',.07,.2,{bay:1,y:.1,hid:1,rows:2},'mite*4 sting*4')],pre:{air:['mite*4'],ground:['sting*4']},def:'air'},
+ cog:{gun:['wrist',1800,[.23,.52,-.80],[-.23,.52,-.80]],las:1,st:[A('Back pack',.07,.2,{bay:1,y:.1,hid:1,rows:2},'mite*2 sting*2')],pre:{air:['mite*2'],ground:['sting*2']},def:'ground'},
+ coh:{gun:['maul',3600,[.27,.55,-.90],[-.27,.55,-.90]],las:1,st:[A('Shoulder pods',.24,-.6,{bay:1,y:.1,hid:1,rows:4},'mite*12 sting*12'),A('Back pack',.07,.2,{bay:1,y:.1,hid:1,rows:4},'sting*8 mite*8')],pre:{mix:['mite*12','sting*8'],air:['mite*12','mite*8'],ground:['sting*12','sting*8']},def:'mix'},
+ eqx:{gun:['pulse',1800,[5.0,-2.4,-3.2],[-5.0,-2.4,-3.2]],las:1,st:[A('Belly bay, outer',.24,1.75,{bay:1,y:-.70},'ember aim9x iris micaem brim*2 gbu39'),A('Belly bay, inner',.09,1.95,{bay:1,y:-.60},'ember aim9x iris micaem brim gbu39')],
+  pre:{air:['ember','ember'],small:['aim9x','ember'],tank:['brim*2','ember'],jdam:['gbu39','gbu39']},def:'air'},
  srp:{gun:['halcyon',60,[0,-.04,-13.3]],las:1,st:[A('Side bays',1.33,-1.95,{bay:1,y:-.13,side:1,dn:1},'ember*2 aim9x*2 iris*2 r74*2 mica*2 micaem*2 pl10*2 brim*2'),A('Main bay',.34,-.9,{bay:1,y:-.10},'star ember*2 meteor*2 aim120*2 pl15 r37 aim54 jassm kh38 agm65 brim*4 gbu31 gbu39*4 gbu10 mk84')],
   pre:{strike:['ember*2','star'],air:['ember*2','ember*2'],heavy:['micaem*2','r37'],cruise:['aim9x*2','jassm'],tank:['iris*2','brim*4'],small:['ember*2','gbu39*4'],jdam:['aim9x*2','gbu31']},def:'strike'},
  f35:{gun:['gau22',220,[0,-.95,-.9]],pod:1,st:[A('Outer wing',4.45,2.15,{rail:1,pyl:.16},'aim9x'),A('Middle wing',3.55,1.75,{pyl:.24},'gbu12 aim120'),A('Inner wing',2.65,1.45,{pyl:.28},'gbu32 gbu12 aim120*2'),A('Bay doors',.52,.2,{bay:1,y:-.42},'aim120'),A('Weapon bays',1.02,.1,{bay:1,y:-.40},'gbu32 gbu12 aim120')],
@@ -99,7 +108,7 @@ export const LOAD={
  tejas:{gun:['gsh23',220,[.42,-.52,4.7]],st:[A('Outer wing',3.45,9.9,{rail:1,pyl:.18},'asraam'),A('Middle wing',2.7,9.3,{pyl:.24},'derby gbu12 mk82'),A('Inner wing',1.8,8.5,{pyl:.26},'gbu12 mk82*2 derby gbu38')],pre:{air:['asraam','derby','derby'],ground:['asraam','derby','gbu12'],bombs:['asraam','mk82','mk82*2']},def:'air'},
  j20:{st:[A('Side bays',1.78,8.4,{bay:1,y:-.42,side:1},'pl10'),A('Main bay, outer',.86,9.9,{bay:1,y:-.52},'pl15'),A('Main bay, inner',.40,9.9,{bay:1,y:-.52},'pl15')],pre:{air:['pl10','pl15','pl15']},def:'air'},
 };
-export const PRE={air:'Air to air',ground:'Ground attack',stealth:'Stealth, bays only',strike:'Heavy strike',small:'Small bombs',classic:'1980s fit',heavy:'Longest reach',tank:'Precision',bombs:'Bomb truck',laser:'Laser bombs',gps:'Satellite bombs',jdam:'Guided 2,000 lb',free:'Free fall',cruise:'Cruise missiles',light:'500 lb bombs',rockets:'Rockets'};
+export const PRE={swarm:'24 gliders',mix:'Mixed',air:'Air to air',ground:'Ground attack',stealth:'Stealth, bays only',strike:'Heavy strike',small:'Small bombs',classic:'1980s fit',heavy:'Longest reach',tank:'Precision',bombs:'Bomb truck',laser:'Laser bombs',gps:'Satellite bombs',jdam:'Guided 2,000 lb',free:'Free fall',cruise:'Cruise missiles',light:'500 lb bombs',rockets:'Rockets'};
 export const parse=c=>{if(!c||c==='none')return null;const[i,n]=c.split('*');return W[i]?{w:W[i],n:+n||1}:null};
 export const loadOf=(id,o)=>{const L=LOAD[id];if(!L)return[];const s=o?.load;return L.st.map((t,i)=>{const c=s?.[i]??L.pre[L.def][i];return t.ch.includes(c)?c:L.pre[L.def][i]})};
 export const sides=t=>(t.x?2:1)*(t.two?2:1);
@@ -124,6 +133,7 @@ const S={
  r33:w=>missile(w.d,w.L,{c:C.wh,nl:1.0,mid:[.50,.30,1.10,.42,.60],tl:[.88,.26,.42,.26,.12],bands:[[.32,.05,C.dk],[.70,.05,C.dk]]}),
  r37:w=>missile(w.d,w.L,{c:C.lg,nl:1.1,mid:[.48,.20,1.35,.34,.95],tl:[.88,.30,.44,.26,.16],bands:[[.34,.05,C.dk]]}),
  ember:w=>[...missile(w.d,w.L,{c:'#23262b',nose:'con',nl:1.25,mid:[.36,.075,1.55,1.30,.30,'#33373d'],tl:[.84,.20,.46,.20,.26,'#33373d'],bands:[[.40,.03,'#ff6a1f'],[.80,.025,'#ff6a1f']]}),lathe([[0,0],[.018,.09]],'#c9b38a',10)],
+ shard:w=>S.star({...w}).map(g=>{g.scale(.43,.43,.43);return g}),
  star:w=>{const Z=[[0,.012,.010,.008],[.5,.085,.055,.03],[1.6,.24,.135,.07],[2.9,.40,.20,.11],[3.45,.45,.22,.13]],o=[],R=Z.map(([z,a,t,b])=>[[-a,0],[-a*.42,t],[a*.42,t],[a,0],[a*.42,-b],[-a*.42,-b]].map(p=>[p[0],p[1],z])),v=[];for(let i=0;i<Z.length-1;i++)for(let k=0;k<6;k++){const n=(k+1)%6,A=R[i][k],B=R[i+1][k],Q=R[i][n],E=R[i+1][n];v.push(...A,...Q,...B,...Q,...E,...B)}const l=R[Z.length-1];for(let k=1;k<5;k++)v.push(...l[0],...l[k],...l[k+1]);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(v.length/3*2),2));g.computeVertexNormals();o.push(tint(g,'#1f2227'),lathe([[.20,3.42],[.245,3.5],[.245,4.30],[.20,4.42],[.14,4.5],[0,4.42]],'#3a3f46',18),lathe([[.248,3.62],[.248,3.68]],'#ff6a1f',18),...fins(3.0,.10,.36,.50,.22,.32,'#33373d',{n:3,rot:90}));return o},
  aim54:w=>missile(w.d,w.L,{c:C.wh,nl:.95,mid:[.46,.28,1.35,.30,1.02],tl:[.88,.28,.40,.22,.16],bands:[[.34,.06,C.ye],[.60,.06,C.br]]}),
  r73:w=>missile(w.d,w.L,{c:C.wh,nl:.24,nose:'dome',seek:1,cn:[.06,.10,.10,.05,.05],mid:[.14,.17,.24,.08,.16],tl:[.80,.17,.48,.32,.16],bands:[[.34,.04,C.dk]]}),
@@ -138,6 +148,8 @@ const S={
  agm65:w=>[...missile(w.d,w.L,{c:C.ol,nl:.24,nose:'dome',tl:[.90,.20,.18,.14,.04],mid:[.36,.21,1.32,.52,.78],bands:[[.30,.05,C.ye]]}),lathe([...og(w.d*.40,.10,6,-.005),[w.d*.42,.12]],C.gl)],
  kh29:w=>missile(w.d,w.L,{c:C.wh,nl:.55,cn:[.12,.16,.24,.12,.10],mid:[.46,.36,1.25,.40,.80],tl:[.88,.24,.30,.22,.06],bands:[[.30,.06,C.dk]]}),
  kh38:w=>missile(w.d,w.L,{c:C.wh,nl:.62,mid:[.40,.18,1.4,1.1,.24],tl:[.88,.24,.34,.18,.14]}),
+ mite:w=>missile(w.d,w.L,{c:'#23262b',nl:.12,nose:'dome',tl:[.40,.07,.06,.05,.03],bands:[[.10,.02,'#ff6a1f']]}),
+ sting:w=>missile(w.d,w.L,{c:'#23262b',nl:.12,nose:'dome',tl:[.40,.07,.06,.05,.03],bands:[[.10,.02,'#5dd6ff']]}),
  brim:w=>missile(w.d,w.L,{c:C.ol,nl:.18,nose:'dome',cn:[.18,.08,.10,.08,.02],tl:[.82,.09,.24,.20,.04],bands:[[.32,.04,C.ye]]}),
  jassm:w=>{const o=[lathe([[0,0],[.10,.10],[.20,.45],[.245,1.0],[.245,3.4],[.17,4.2],[0,4.24]],C.gr,8)];for(const g of o)g.scale(1.12,.86,1);o.push(...fins(3.72,.17,.62,.34,.20,.16,C.gr,{n:1,rot:90}));for(const s of[0,180])o.push(tint((()=>{const g=new T.BoxGeometry(1.15,.02,.30).toNonIndexed();g.translate(.64,.10,0);g.rotateY(s?-.34:.34);g.rotateY(s*D);g.translate(0,0,2.0);return g})(),C.gr));o.push(tint(prim(new T.BoxGeometry(.26,.12,.5),0,-.20,3.2),C.dk));return o},
  bomb:(w,c=C.od,{hd,lug=1,tailS=1}={})=>{const R=w.d/2,L=w.L,o=[lathe([[0,0],[R*.22,L*.03],[R*.66,L*.16],[R*.94,L*.30],[R,L*.40],[R*.96,L*.56],[R*.72,L*.70],[R*.46,L*.80],[R*.40,L*(hd?.98:.96)],[0,L*(hd?.98:.96)]],c),band(R*.80,L*.215,.045,C.ye)];o.push(...fins(L*.74,R*.42,R*1.40*tailS,L*.24,L*.17,L*.07,c));if(hd)for(let i=0;i<4;i++)o.push(tint((()=>{const g=new T.BoxGeometry(R*1.1,.018,L*(hd>1?.38:.30)).toNonIndexed();if(hd>1){g.translate(0,0,L*.19);g.rotateX(-1.18);g.translate(0,R*.62,L*.70)}else g.translate(0,R*.62,L*.84);g.rotateZ(i*90*D);return g})(),C.tan));if(lug)for(const z of[.40,.52])o.push(tint(prim(new T.BoxGeometry(.03,.06,.06),0,R+.015,L*z),C.st));return o},
@@ -166,7 +178,7 @@ export function arm(root,id,load,zo,hang){const L=LOAD[id],u=root.userData;if(u.
   L.st.forEach((t,i)=>{const p=parse(load[i]);if(!p)return;const w=p.w,r=w.d/2,z=t.z+zo;const y0=t.y!=null?t.y:(YC[id+i]??(YC[id+i]=hang(t.x,z))),pos=place(p.n,r,t.rows);
     for(const zz of t.two?[0,t.two]:[0])for(const sd of t.x?[-1,1]:[1]){const x=t.x*sd,base=new T.Group();base.position.set(x,y0,z+zz);g.add(base);let y=0;const q=t.bay?null:t.tip?'tip':t.semi?'semi':'wing';
       if(q==='wing'){if(t.pyl){const m=new T.Mesh(pylon(t.pyl,Math.min(2.4,w.L*.72)),pylMat());m.position.y=-t.pyl;m.castShadow=true;base.add(m);y-=t.pyl}if(p.n>1&&!t.rows){const m=new T.Mesh(rack(Math.min(1.8,w.L*.7)),pylMat());m.position.y=y-.05;m.castShadow=true;base.add(m);y-=p.n===3?.10+r*.5:.10}else if(t.rail||w.k==='ir'){const m=new T.Mesh(new T.BoxGeometry(.07,.09,Math.min(2.3,w.L*.8)),pylMat());m.position.y=y-.045;base.add(m);y-=.09}}
-      let yy=q==='tip'?y0:0;const n=t.rows?Math.min(p.n,8):p.n;for(let k=0;k<p.n;k++){const o=pos[k%n],m=new T.Mesh(weaponGeo(w.id),mt);m.castShadow=!t.bay;m.receiveShadow=true;m.position.set(q==='tip'?sd*(r+.04):o[0],q==='tip'?0:q==='semi'?-r*.62:y-r-.015+o[1],o[2]);m.visible=!t.bay&&k<n;base.add(m);slots.push({w,m,st:i,side:t.x?sd:0,bay:!!t.bay,tip:q==='tip',rail:q==='tip'||!!t.rail||w.k==='ir'&&!t.bay,k,show:k<n,sb:!!t.side,dn:!!t.dn,arm:Math.abs(x),wing:Math.abs(x)>half(u)*.55,b:base,by:base.position.y,on:true})}}});
+      let yy=q==='tip'?y0:0;const n=t.rows?Math.min(p.n,8):p.n;for(let k=0;k<p.n;k++){const o=pos[k%n],m=new T.Mesh(weaponGeo(w.id),mt);m.castShadow=!t.bay;m.receiveShadow=true;m.position.set(q==='tip'?sd*(r+.04):o[0],q==='tip'?0:q==='semi'?-r*.62:y-r-.015+o[1],o[2]);m.visible=!t.bay&&k<n;base.add(m);slots.push({w,m,st:i,side:t.x?sd:0,bay:!!t.bay,tip:q==='tip',rail:q==='tip'||!!t.rail||w.k==='ir'&&!t.bay,k,show:k<n&&!t.hid,sb:!!t.side,dn:!!t.dn,arm:Math.abs(x),wing:Math.abs(x)>half(u)*.55,b:base,by:base.position.y,on:true})}}});
   // left, right, left, right, one station at a time
   const ord=[];const by=new Map();for(const s of slots){const k=s.st+'|'+s.side;(by.get(k)||by.set(k,[]).get(k)).push(s)}const A=[...by.values()].sort((a,b)=>a[0].st-b[0].st||a[0].side-b[0].side);for(let st=0;st<L.st.length;st++){const P=A.filter(a=>a[0].st===st);let more=true;for(let k=0;more;k++){more=false;for(const a of P)if(a[k]){ord.push(a[k]);more=true}}}
   if(L.gun&&L.pod){const m=new T.Mesh(mergeC([lathe([[0,0],[.12,.12],[.22,.6],[.25,1.2],[.24,2.6],[.10,3.5],[0,3.5]],'#8f969a'),tint(prim(new T.CylinderGeometry(.045,.045,.5,12).rotateX(Math.PI/2),0,-.08,-.12),C.dk)]),mt);m.position.set(0,YC[id+'pod']??(YC[id+'pod']=hang(0,1.0+zo)),-.55+zo);m.position.y-=.20;m.castShadow=true;g.add(m)}

@@ -28,23 +28,28 @@ export const skinTemp=()=>Math.round((20+SER.heat*2150)/10)*10;
 // ---------- shaders ----------
 const NZ=`float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
-const VH='attribute float aoV;varying float vAoV;varying vec3 vOb,vNo;uniform float flex,halfW;\n',VB='#include <begin_vertex>\nvAoV=aoV;vOb=position;vNo=normal;{float fk=clamp((abs(position.x)-halfW*.22)/(halfW*.78),0.,1.2);transformed.y+=flex*fk*fk;}';
-// kind 0 body, 1 wing blade (u runs from the leading edge back), 2 bare metal and structure
-const skinShader=(kind,flex,halfW)=>q=>{Object.assign(q.uniforms,SU,{flex,halfW});q.vertexShader=VH+q.vertexShader.replace('#include <begin_vertex>',VB);
-  let f=`varying float vAoV;varying vec3 vOb,vNo;uniform float time,heat,wv,wOn,ck;uniform vec3 oA,oB,oC,nA,nB,nC,glow;uniform vec4 oP,nP;uniform sampler2D tW;uniform vec2 res;\n${NZ}
+const VH='attribute float aoV;varying float vAoV;varying vec3 vOb,vNo;uniform float flex,halfW;\n',VF='attribute vec3 mk;varying vec3 vMk;varying vec2 vPu;\n',VB='#include <begin_vertex>\nvAoV=aoV;vOb=position;vNo=normal;{float fk=clamp((abs(position.x)-halfW*.22)/(halfW*.78),0.,1.2);transformed.y+=flex*fk*fk;}';
+// kind 0 body, 1 wing blade (u runs from the leading edge back), 2 bare metal and structure, 3 skin of the craft drawn by code: panel lines come from the shader
+const PAN=`varying vec3 vMk;varying vec2 vPu;uniform vec4 pz;
+vec4 pan(vec2 q){vec2 c=pz.xy;float row=floor(q.y/c.y),o=h3(vec3(row,3.,1.))*c.x,col=floor((q.x+o)/c.x);vec2 f=vec2(q.x+o-col*c.x,q.y-row*c.y);float id=h3(vec3(col,row,7.));
+  if(id>.62){float h=c.x*.5;if(f.x>h){f.x-=h;id=fract(id*7.7);}c.x=h;}else if(id<.28){float h=c.y*.42;if(f.y>h){f.y-=h;c.y-=h;id=fract(id*9.1);}else c.y=h;}
+  vec2 e=min(f,c-f);float d=min(e.x,e.y),ch=(e.x+e.y-pz.z*3.2)*.707;float cut=step(.45,fract(id*13.));d=min(d,mix(9.,abs(ch),cut));float aa=max(length(vec2(length(dFdx(q)),length(dFdy(q)))),1e-5),w=pz.z*.075;float l=(1.-smoothstep(w,w+aa,d))*clamp(w*2.2/aa,0.,1.);float b=length(e-vec2(pz.z*.42));float bo=(1.-smoothstep(pz.z*.07,pz.z*.07+aa,b))*clamp(pz.z*.10/aa,0.,1.);float tri=cut*step(ch,0.);return vec4(l,id,bo,tri);}
+`;
+const skinShader=(kind,flex,halfW,pz)=>q=>{Object.assign(q.uniforms,SU,{flex,halfW});if(pz)q.uniforms.pz=pz;q.vertexShader=VH+(kind===3?VF:'')+q.vertexShader.replace('#include <begin_vertex>',kind===3?VB+'vMk=mk;vPu=uv;':VB);
+  let f=`varying float vAoV;varying vec3 vOb,vNo;uniform float time,heat,wv,wOn,ck;uniform vec3 oA,oB,oC,nA,nB,nC,glow;uniform vec4 oP,nP;uniform sampler2D tW;uniform vec2 res;\n${NZ}${kind===3?PAN:''}
 vec3 fireOf(float t){vec3 c=mix(vec3(1.,.040,.006),vec3(1.,.26,.032),smoothstep(.25,.58,t));c=mix(c,vec3(1.,.66,.30),smoothstep(.52,.84,t));c=mix(c,vec3(1.,.93,.88),smoothstep(.82,1.12,t));float k=max(t-.10,0.);return c*k*k*9.;}
 `+q.fragmentShader;
-  f=f.replace('#include <map_fragment>',`float cell=h3(floor(vOb*vec3(3.1,3.1,2.4)+.37));float fr=vOb.z-wv+(cell-.5)*2.6;float nw=wv>90.?1.:step(fr,0.);vec4 PP=mix(oP,nP,nw);float lum=1.;
-  ${kind<2?`{vec4 tx=texture2D(map,vMapUv);lum=tx.r/.318;vec3 a=mix(oA,nA,nw),b=mix(oB,nB,nw),c=mix(oC,nC,nw);vec3 vv=normalize(vViewPosition),nn=normalize(vNormal);float cs=clamp(abs(dot(vv,nn)),0.,1.);
+  f=f.replace('#include <map_fragment>',`float cell=h3(floor(vOb*vec3(3.1,3.1,2.4)+.37));float fr=vOb.z${kind===3?'*pz.w':''}-wv+(cell-.5)*2.6;float nw=wv>90.?1.:step(fr,0.);vec4 PP=mix(oP,nP,nw);float lum=1.;
+  ${kind!==2?`{vec4 tx=${kind===3?'vec4(.318,smoothstep(.46,.54,vMk.x),smoothstep(.46,.54,vMk.y),1.);vec4 pn=pan(vPu);tx.r*=(.93+.13*pn.y-.05*pn.w)*(1.-.62*pn.x)*(1.-.4*pn.z);tx.g=clamp(tx.g+(pn.y>.90?.32:0.),0.,1.)':'texture2D(map,vMapUv)'};lum=tx.r/.318;vec3 a=mix(oA,nA,nw),b=mix(oB,nB,nw),c=mix(oC,nC,nw);vec3 vv=normalize(vViewPosition),nn=normalize(vNormal);float cs=clamp(abs(dot(vv,nn)),0.,1.);
     if(PP.z>.5){float w=cs*1.35+n3(vOb*.35)*.55;vec3 ir=.5+.5*cos(6.28318*(w+vec3(0.,.33,.67)));a=mix(a,ir*vec3(.50,.62,.72),.80);b=mix(b,ir.gbr*vec3(.34,.24,.52),.70);}
     float wear=n3(vOb*vec3(1.7,2.3,.55))*.6+n3(vOb*vec3(7.,9.,1.6))*.4;diffuseColor.rgb=mix(mix(a,b,smoothstep(.2,.8,tx.g))*lum,c*(.35+.65*lum),tx.b)*(.90+.20*wear);}`:''}`);
   f=f.replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP_TANGENTSPACE
   {vec3 mN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;if(mN.z>.35){mN.xy*=normalScale;vec3 nn=tbn*mN;if(dot(nn,nn)>1e-4)normal=normalize(nn);}}
 #endif`);
-  if(kind<2)f=f.replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(PP.x*(1.12-.22*lum),.06,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=PP.y;');
+  if(kind!==2)f=f.replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(PP.x*(1.12-.22*lum),.06,1.);'+(pz?.matte?'if(PP.w<.5&&PP.z<.5&&PP.x>.3){roughnessFactor=max(roughnessFactor,.78);diffuseColor.rgb*=.62;}':'')).replace('#include <metalnessmap_fragment>',pz?.matte?'float metalnessFactor=PP.x>.3?PP.y*.2:PP.y;':'float metalnessFactor=PP.y;');
   f=f.replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vAoV;reflectedLight.indirectSpecular*=mix(vAoV*vAoV,1.,.12);reflectedLight.directDiffuse*=mix(.72,1.,vAoV);reflectedLight.directSpecular*=mix(.45,1.,vAoV);');
   // where the air is squeezed the skin glows: the nose first, then every leading edge, then the belly
-  f=f.replace('#include <emissivemap_fragment>',`vec3 hotE=vec3(0.);if(heat>.01){float zz=vOb.z+13.;${kind===1?'float hh=.98*exp(-vMapUv.x*vMapUv.x*90.)+.34*exp(-vMapUv.x*5.5);':`float s=clamp((vOb.z+13.)/21.,0.,1.05),w=.235+2.55*s*(1.62-.62*s);float hh=1.12*exp(-zz/(.8+6.2*heat))+${kind===2?'.0':'.55*smoothstep(.84,1.,abs(vOb.x)/w)*exp(-zz*.045)'}+.50*smoothstep(.10,.45,-vNo.z)*exp(-zz*.05)+.13*step(vNo.y,-.2)*exp(-zz*.05);`}
+  f=f.replace('#include <emissivemap_fragment>',`vec3 hotE=vec3(0.);if(heat>.01){float zz=vOb.z+13.;${kind===3?'float hh=1.05*vMk.z+.16*exp(-zz*.05)*step(vNo.y,-.2);':kind===1?'float hh=.98*exp(-vMapUv.x*vMapUv.x*90.)+.34*exp(-vMapUv.x*5.5);':`float s=clamp((vOb.z+13.)/21.,0.,1.05),w=.235+2.55*s*(1.62-.62*s);float hh=1.12*exp(-zz/(.8+6.2*heat))+${kind===2?'.0':'.55*smoothstep(.84,1.,abs(vOb.x)/w)*exp(-zz*.045)'}+.50*smoothstep(.10,.45,-vNo.z)*exp(-zz*.05)+.13*step(vNo.y,-.2)*exp(-zz*.05);`}
     float fl=n3(vec3(vOb.xy*2.2,vOb.z*.8-time*7.));hotE=fireOf(heat*hh*(.90+.20*fl)*(.86+.14*min(lum,1.2)));totalEmissiveRadiance+=hotE;}
   if(wOn>.5){float e=exp(-abs(fr)*3.2);totalEmissiveRadiance+=glow*e*(2.5+4.*cell);}`);
   // invisible: the world behind, bent a little at the edges
@@ -64,15 +69,18 @@ void main(){float c=floor(cd+.5),b=0.;vec3 k=glow;float t=time;
   else if(c<5.5){k=mix(glow,vec3(.9,.95,1.),.6);b=.9+.5*ph;}
   else if(c<6.5){k=mix(vec3(.55,.62,1.),vec3(1.),.3);b=.02+stv*6.*(.9+.1*sin(t*43.));}
   else if(c<7.5){k=vec3(1.,.05,.16);b=mix(.25,1.4,ph)+lsr*9.*ph;}
-  else{b=.80+1.7*pls(ph*1.3-t*(.22+.9*thr),16.);}
+  else if(c<8.5){b=.80+1.7*pls(ph*1.3-t*(.22+.9*thr),16.);}
+  else if(c<9.5){float r=ph;k=mix(glow,vec3(.86,.93,1.),smoothstep(.55,1.,r)*.6+.25*ab);b=(.16+1.5*thr+2.6*ab+1.2*stv)*(.18+.95*r*r)*(.80+.20*sin(r*46.-t*22.));}
+  else if(c<10.5){k=vec3(1.,.16,.06);b=ph;}
+  else{vec3 q=normalize(vp);float w=.5+.5*sin(ph*37.+t*3.1+sin(ph*91.-t*2.3)*2.);k=mix(glow,vec3(1.,.97,.92),.18+.5*w*w+.25*ab);b=.55+1.1*thr+2.2*ab+.45*w;}
   b*=pw*(1.-ck*(c>2.5&&c<4.5||c>5.5&&c<7.5?.35:1.));if(ck>.5&&b<.10)discard;gl_FragColor=vec4(k*b*1.7+vec3(.004),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export function zenithMat(p,js,tx,flex,halfW){
-  if(p.k==='e'||p.k==='de'){const m=new T.ShaderMaterial({uniforms:{...SU,flex:p.k==='de'?u(0):flex,halfW},vertexShader:EMV,fragmentShader:EMF,side:T.DoubleSide});m.userData.em=1;return m}
-  const kind=/skin/.test(p.t||'')?0:/blade/.test(p.t||'')?1:2,m=new T.MeshStandardMaterial({color:'#fff',vertexColors:true,map:tx[p.t]||null,roughness:kind<2?.45:p.k==='g'?.42:.40,metalness:kind<2?.4:.62,envMapIntensity:1.0,side:T.DoubleSide});
-  if(tx[p.t+'_n']){m.normalMap=tx[p.t+'_n'];m.normalScale=new T.Vector2(.65,.65)}m.onBeforeCompile=skinShader(kind,p.k==='d'?u(0):flex,halfW);m.customProgramCacheKey=()=>'zenith'+kind;return m}
+export function zenithMat(p,js,tx,flex,halfW,o){
+  if(/^(e|de|ge)$/.test(p.k||'')){const m=new T.ShaderMaterial({uniforms:{...SU,flex:p.k==='de'?u(0):flex,halfW},vertexShader:EMV,fragmentShader:EMF,side:T.DoubleSide});m.userData.em=1;return m}
+  const kind=o&&p.t?3:/skin/.test(p.t||'')?0:/blade/.test(p.t||'')?1:2,m=new T.MeshStandardMaterial({color:'#fff',vertexColors:true,map:tx[p.t]||null,roughness:kind<2?.45:p.k==='g'?.42:.40,metalness:kind<2?.4:.62,envMapIntensity:1.0,side:T.DoubleSide});
+  if(tx[p.t+'_n']){m.normalMap=tx[p.t+'_n'];m.normalScale=new T.Vector2(.65,.65)}m.onBeforeCompile=skinShader(kind,p.k==='d'?u(0):flex,halfW,o);m.customProgramCacheKey=()=>'zenith'+kind+(o?.matte?'m':'');return m}
 // seen from the seat the whole aircraft is a drawing made of light
 let GH=null;export const ghostMat=()=>GH||(GH=new T.ShaderMaterial({uniforms:{...SU,flex:u(0),halfW:u(9.3),k:u(1),near:u(2.4)},transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,side:T.DoubleSide,
   vertexShader:'uniform float flex,halfW;varying vec3 n,p,o;void main(){vec3 q=position;float fk=clamp((abs(q.x)-halfW*.22)/(halfW*.78),0.,1.2);q.y+=flex*fk*fk;o=position;n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(q,1.);p=m.xyz;gl_Position=projectionMatrix*m;}',
@@ -118,7 +126,7 @@ void main(){vec3 d=normalize(o),a=abs(d);vec2 q=a.x>a.y&&a.x>a.z?d.yz/a.x:a.y>a.
   #include <colorspace_fragment>
 }`}));this.m.frustumCulled=false;this.m.renderOrder=8;this.m.visible=false;this.t=9}
   hit(dir){this.t=0;this.m.material.uniforms.hit.value.copy(dir)}
-  update(dt,jet,f){this.t+=dt;this.m.visible=this.t<2.2;if(!this.m.visible)return;this.m.position.copy(jet.position);this.m.quaternion.copy(jet.quaternion);const w=1-(f?.sweep||0);this.m.scale.set(6.5+6*w,4.6,16.5);this.m.material.uniforms.t.value=this.t;this.m.material.uniforms.k.value=1.1}
+  update(dt,jet,f){this.t+=dt;this.m.visible=this.t<2.2;if(!this.m.visible)return;this.m.position.copy(jet.position);this.m.quaternion.copy(jet.quaternion);const w=1-(f?.sweep||0);const u=jet.userData;if(u.id==='srp')this.m.scale.set(6.5+6*w,4.6,16.5);else if(f?.s.suit)this.m.scale.set(1.3,1.5,1.3);else this.m.scale.set(u.wing.x*1.22,Math.max(3.4,u.wing.x*.32),u.len*.62);this.m.material.uniforms.t.value=this.t;this.m.material.uniforms.k.value=1.1}
 }
 // ---------- the two drones ----------
 const F0=[V(-15.5,1.8,8.5),V(15.5,1.8,8.5)],q1=new T.Quaternion(),q2=new T.Quaternion(),v1=V(),v2=V(),v3=V(),EU=new T.Euler(0,0,0,'YXZ');
@@ -151,12 +159,12 @@ export function beam(S,a,b,k=1,w=1){const j=R(.85,1.15);S.add(a,.055*w,b,.07*w,2
 // the band under the head up display that only this aircraft has
 export function drawBand(c,cx,y,u,o,txt,ln){const{mach,sweep,temp,las,chg,dr,skin}=o;c.save();
   // the shape of the aircraft right now, from above
-  const s=2.15*u,x0=cx,ya=y,W=(p,k)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(x0+q[0]*s,ya+q[1]*s):c.moveTo(x0+q[0]*s,ya+q[1]*s));k&&c.closePath();c.stroke()};W([[-.2,-13],[-1.2,-7.2],[-2.3,1.5],[-2.75,7],[-2.6,11.6],[2.6,11.6],[2.75,7],[2.3,1.5],[1.2,-7.2],[.2,-13],[0,-7.4]],1);
-  for(const d of[-1,1])for(const[x,z,L,a,b]of[[2.0,1.75,8.45,28,80],[2.1,2.75,7.35,45,80.8],[2.2,3.75,6.05,62,81.6],[1.2,-6.1,2.95,34,81]]){const q=lerp(a,b,sweep)*D;W([[d*x,z],[d*(x+Math.cos(q)*L),z+Math.sin(q)*L]])}
-  const w=66*u,L=cx-160*u,Q=cx+94*u;txt(sweep<.03?'WINGS WIDE':sweep>.97?'DART':'FOLDING '+Math.round(sweep*100)+'%',cx,y+36*u,10);
+  const s=2.15*u,x0=cx,ya=y,W=(p,k)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(x0+q[0]*s,ya+q[1]*s):c.moveTo(x0+q[0]*s,ya+q[1]*s));k&&c.closePath();c.stroke()};if(o.plan){const P=o.plan,k2=26/P.l,pq=(q)=>[q[0]*k2,(q[1]-P.z0)*k2-13];for(const p of P.p||[])W(p.map(pq),1)}else{W([[-.2,-13],[-1.2,-7.2],[-2.3,1.5],[-2.75,7],[-2.6,11.6],[2.6,11.6],[2.75,7],[2.3,1.5],[1.2,-7.2],[.2,-13],[0,-7.4]],1);
+  for(const d of[-1,1])for(const[x,z,L,a,b]of[[2.0,1.75,8.45,28,80],[2.1,2.75,7.35,45,80.8],[2.2,3.75,6.05,62,81.6],[1.2,-6.1,2.95,34,81]]){const q=lerp(a,b,sweep)*D;W([[d*x,z],[d*(x+Math.cos(q)*L),z+Math.sin(q)*L]])}}
+  const w=66*u,L=cx-160*u,Q=cx+94*u;if(!o.plan)txt(sweep<.03?'WINGS WIDE':sweep>.97?'DART':'FOLDING '+Math.round(sweep*100)+'%',cx,y+36*u,10);
   const bar=(x,yy,n,v)=>{txt(n,x,yy-8*u,10,'left');c.globalAlpha*=.4;c.strokeRect(x,yy,w,5*u);c.globalAlpha/=.4;c.fillRect(x,yy,w*clamp(v,0,1),5*u)};
   bar(L,y-14*u,'SKIN '+temp.toLocaleString('en-US')+' C',temp/2400);txt(dr,L,y+8*u,10,'left');txt(skin.toUpperCase(),L,y+23*u,10,'left');
-  if(las!=null){bar(Q,y-14*u,'LASER '+Math.round(las*100)+'%',las);bar(Q,y+14*u,chg>0?'RAILGUN CHARGING':'RAILGUN',chg)}c.restore()}
+  if(las!=null){bar(Q,y-14*u,'LASER '+Math.round(las*100)+'%',las);if(chg!=null)bar(Q,y+14*u,chg>0?'RAILGUN CHARGING':'RAILGUN',chg)}c.restore()}
 // The room: no windows. A seat, two armrests, a bow of light in front, and the world on every wall.
 export function buildRoom(k){const{C:me,act,mesh,bx,std,btn,tog,lever,label,mB,mK,mM,mR,mY,PAGES}=k,root=me.root,glow=SKINS[SER.skin].g,gc=new T.Color(...glow),line=(c,o)=>new T.LineBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false});
   const dark=std('#23272e',.46,.25),pad=std('#2a2d33',.92,.03),trim=std('#4a5058',.36,.6),lit=new T.MeshBasicMaterial({color:gc.clone().multiplyScalar(1.4)});dark.envMapIntensity=1.25;trim.envMapIntensity=1.3;pad.envMapIntensity=1;me.own2=[dark,pad,trim,lit];

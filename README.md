@@ -1,6 +1,6 @@
 # Open Sky Fighters
 
-A jet flight sim that runs in the browser. 31 real aircraft (fighters, bombers, airliners, Concorde, the X-15 and the X-43A) and one invented one, a real map of North America, 66 real airfields, eight aircraft carriers, two bases from the year 3000 and clickable cockpits.
+A jet flight sim that runs in the browser. 31 real aircraft (fighters, bombers, airliners, Concorde, the X-15 and the X-43A), five invented craft, three powered suits, a real map of North America, 66 real airfields, eight aircraft carriers, two bases from the year 3000 and clickable cockpits.
 
 Play: https://aakkyy.github.io/open-sky-fighters/
 
@@ -11,6 +11,20 @@ Every aircraft reaches the top speed of the real one, tested with full fuel and 
 ## X-00 Zenith
 
 A concept plane made for this game. Six wings fold into a dart as it speeds up, and it reaches Mach 15 at any height. It runs on a reactor, so it never needs fuel. `O` stops it in a hover from any speed, with any load. `2` changes the skin, `3` launches the two Nadir drones. It carries a railgun, two laser turrets, Ember missiles, Starfall glide weapons, and missiles and bombs from most of the other aircraft. A shield takes one crash and charges again in 12 seconds. Its physics are arcade, all the other aircraft stay realistic.
+
+## The rest of the concept fleet
+
+All of them hover with `O`, change skin with `2`, never need fuel and carry the same shield. They are arcade like the Zenith.
+
+**X-02 Equinox**, a small dogfighter. The cockpit hangs level in a ring while three blades turn around it. `4` starts a drift: you keep flying one way while the nose points and shoots anywhere, even backwards. 30 G, Mach 5.
+
+**X-01 Umbra**, a stealth bomber 52 metres wide. One press releases 24 gliders and each one takes a target of its own. A readout shows when radar could see it: only with the bays or the gear open. Nothing in the game shoots at you yet, so that is for show. Mach 6.
+
+**X-03 Apogee**, a spaceplane. `1` takes off from any runway and climbs to space by itself in about a minute. It orbits at 400 km. `Enter` brings it down again, glowing.
+
+**X-04 Parsec**, a starship that travels at 99% of the speed of light. Climb to space with `1`, choose the Moon, Mars, Jupiter, Saturn, Proxima Centauri, the black hole at the centre of the galaxy or the Andromeda galaxy with `U`, and go with `Enter`. The view bends and changes colour as relativity says it should, and two clocks show how much time passes on board and on Earth. Long trips are fast forwarded.
+
+**Corona suits**: Swift (Mach 9), Titan (heavy, 40 small missiles) and Shade (turns invisible). Hold `R` to walk and run, `4` jumps, `S` lifts off, `W` comes down. Keep holding `R` in the air and you lean forward and fly. `O` stops you upright, `C` looks through the helmet.
 
 ## Bases of the year 3000
 
@@ -40,4 +54,4 @@ Then open http://localhost:8000 in Chrome, Edge, Firefox or Safari.
 
 ## Licences
 
-The aircraft, cockpits, ships and most of the map come from the FlightGear community and other open sources under the GPL and similar licences. The X-15 model is freeware by Mike Hill. The Open Sky airline, the X-00 Zenith and the two bases of the year 3000 are invented for this game. See `licences/CREDITS.txt`. If you share a copy, keep that folder with it.
+The aircraft, cockpits, ships and most of the map come from the FlightGear community and other open sources under the GPL and similar licences. The X-15 model is freeware by Mike Hill. The Open Sky airline, the concept fleet, the Corona suits and the two bases of the year 3000 are invented for this game. Planet pictures are from NASA, stars from the Hipparcos catalogue. See `licences/CREDITS.txt`. If you share a copy, keep that folder with it.

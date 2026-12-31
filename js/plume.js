@@ -20,7 +20,7 @@ const KIND={
  srb:{a:[1.0,.74,.42],b:[1.0,.86,.62],d:[1.0,.95,.80],mix:.75,n:5,s:3.4,L:34},
  sera:{a:[.42,.36,1.0],b:[.20,.46,1.0],d:[.92,.90,1.0],m:[.80,.66,1.0],mix:.5,n:11,s:2.7,L:22},
  ej:{a:[1.0,.42,.17],b:[.32,.36,1.0],d:[1.0,.80,.56],mix:.38,n:8,s:2.2,L:15}};
-const OF={f35:'f135',f22:'f119',f16:'f110',f15:'f100',f14:'f110',f18:'f414',b1:'f110',su37:'al31',su30:'al31',su57:'al31',j20:'al31',mig29:'rd33',sr71:'j58',typhoon:'ej',rafale:'m88',tejas:'f414',mig31:'d30',conc:'oly',x15:'xlr',x43:'srb',srp:'sera'};
+const OF={f35:'f135',f22:'f119',f16:'f110',f15:'f100',f14:'f110',f18:'f414',b1:'f110',su37:'al31',su30:'al31',su57:'al31',j20:'al31',mig29:'rd33',sr71:'j58',typhoon:'ej',rafale:'m88',tejas:'f414',mig31:'d30',conc:'oly',x15:'xlr',x43:'srb',srp:'sera',eqx:'sera',cos:'sera',coh:'sera',cog:'sera',umb:'sera',apg:'sera',psc:'sera'};
 const NOISE=`float h3(vec3 q){q=fract(q*.3183099+.1);q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
